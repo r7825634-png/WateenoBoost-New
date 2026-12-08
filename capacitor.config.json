@@ -1,0 +1,8 @@
+{
+  "appId": "com.wateenoboost.app",
+  "appName": "Wateeno Boost",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  }
+}

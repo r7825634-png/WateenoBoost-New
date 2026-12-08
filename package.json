@@ -1,0 +1,20 @@
+{
+  "name": "wateeno-boost",
+  "version": "0.3.2",
+  "private": true,
+  "description": "Wateeno Boost task exchange PWA with owner promotional tasks and Android wrapper",
+  "scripts": {
+    "start": "npx http-server public -p 4173 -c-1",
+    "android:add": "npx cap add android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0",
+    "http-server": "^14.1.1"
+  }
+}

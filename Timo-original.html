@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wateeno Boost</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui}
+body{margin:0;background:#0f0f1a;color:#fff;padding-bottom:80px}
+.top{background:linear-gradient(135deg,#7b2ff7,#c026d3);padding:20px;border-radius:0 0 25px 25px;text-align:center}
+.coins{background:#fff;color:#000;padding:12px;border-radius:15px;margin:15px;display:flex;justify-content:space-between;align-items:center;font-weight:900}
+.bonus{background:#1e1e2e;margin:15px;padding:15px;border-radius:15px;border:1px solid #7b2ff7}
+.bar{height:12px;background:#333;border-radius:10px;overflow:hidden;margin-top:8px}
+.fill{height:100%;background:linear-gradient(90deg,#7b2ff7,#e879f9);width:0%}
+.tabs{display:flex;gap:8px;padding:0 15px}
+.tab{flex:1;padding:12px;border-radius:12px;border:0;background:#222;color:#fff;font-weight:800;cursor:pointer}
+.tab.active{background:#7b2ff7}
+.card{background:#1e1e2e;margin:12px 15px;padding:15px;border-radius:15px;display:flex;gap:12px;align-items:center}
+.avatar{width:50px;height:50px;border-radius:50%;background:#7b2ff7;display:flex;align-items:center;justify-content:center;font-size:22px}
+.btn{width:100%;padding:12px;border:0;border-radius:12px;background:#7b2ff7;color:#fff;font-weight:900;cursor:pointer;margin-top:10px}
+.btn2{background:#222;border:1px solid #555;color:#fff}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;margin-top:8px}
+.page{display:none;padding:5px}.page.show{display:block}
+.pkg{background:#1e1e2e;margin:10px 15px;padding:15px;border-radius:15px;display:flex;justify-content:space-between;align-items:center}
+.small{font-size:12px;color:#aaa}
+</style>
+</head>
+<body>
+
+<div class="top">
+<h2 style="margin:0">Wateeno Boost 🚀</h2>
+<p style="opacity:.9">اكسب عملات - اطلب متابعين ولايكات</p>
+</div>
+
+<div class="coins">
+<span>💰 رصيدك: <span id="coins">100</span> عملة</span>
+<span>⭐ <span id="bonusCount">0</span>/10</span>
+</div>
+
+<div class="bonus">
+<b>🎁 بونص المكافأة</b><br><span class="small">أكمل 10 عمليات واحصل على 10 عملات مجانية</span>
+<div class="bar"><div class="fill" id="bar"></div></div>
+<div style="margin-top:6px;font-size:13px" id="bonusText">باقي 10 عمليات للبونص</div>
+</div>
+
+<div class="tabs">
+<button class="tab active" onclick="show('tasks',this)">📋 المهام</button>
+<button class="tab" onclick="show('order',this)">➕ اطلب</button>
+<button class="tab" onclick="show('shop',this)">💰 شحن</button>
+</div>
+
+<!-- المهام -->
+<div id="tasks" class="page show">
+<div class="card">
+<div class="avatar">👤</div>
+<div style="flex:1"><b>@s0a</b><br><span class="small">مهمة متابعة - +3 عملات</span><br>
+<button class="btn" onclick="openLink('https://www.wateeno.com/profile/s0a?u=s0a')">فتح في ووتينو - متابعة</button>
+<button class="btn btn2" onclick="openLink('https://www.wateeno.com/profile/s0a?u=s0a')">🔄 إعادة فتح - لو ما ظهر الحساب</button>
+<button class="btn" style="background:#22c55e" onclick="doneTask()">✅ تمت المتابعة - خذ 3 عملات</button></div>
+</div>
+
+<div class="card">
+<div class="avatar">🎬</div>
+<div style="flex:1"><b>فيديو Ring</b><br><span class="small">مهمة لايك - +3 عملات</span><br>
+<button class="btn" onclick="openLink('https://www.wateeno.com/ring/240bef98-1059-47d1-9cdd-2c1e69080f57?id=240bef98-1059-47d1-9cdd-2c1e69080f57&lang=ar')">فتح الفيديو - لايك ❤️</button>
+<button class="btn" style="background:#22c55e" onclick="doneTask()">✅ تم اللايك - خذ 3 عملات</button></div>
+</div>
+
+<div class="card">
+<div class="avatar">💬</div>
+<div style="flex:1"><b>فيديو Ring</b><br><span class="small">مهمة تعليق - +3 عملات - اكتب تعليق حلو</span><br>
+<button class="btn" onclick="openLink('https://www.wateeno.com/ring/4f29f272-f93d-4b85-be68-1e089a772ba3?id=4f29f272-f93d-4b85-be68-1e089a772ba3&lang=ar')">فتح الفيديو - تعليق</button>
+<button class="btn" style="background:#22c55e" onclick="doneTask()">✅ تم التعليق - خذ 3 عملات</button></div>
+</div>
+<p style="text-align:center" class="small">ملاحظة: لو ما ظهر الحساب أول مرة، ارجع واضغط إعادة فتح، المرة الثانية تفتح على طول</p>
+</div>
+
+<!-- الطلب -->
+<div id="order" class="page">
+<div style="padding:15px">
+<b>نوع الطلب</b>
+<select id="type" onchange="calc()"><option value="5">متابعين - 5 عملات للواحد</option><option value="4">لايكات - 4 عملات للواحد</option><option value="4">تعليقات - 4 عملات للواحد</option></select>
+<b>اسم حسابك في ووتينو</b><input id="user" placeholder="مثال: s0a">
+<b>رابط حسابك أو الفيديو</b><input id="link" placeholder="الصق الرابط هنا">
+<b>العدد المطلوب</b><input type="number" id="count" value="20" oninput="calc()">
+<div style="background:#1e1e2e;padding:15px;border-radius:15px;margin-top:12px;text-align:center">
+<div>التكلفة: <b id="cost" style="color:#e879f9;font-size:20px">100</b> عملة</div>
+<div class="small">الحسبة تلقائية: العدد × سعر الواحد</div>
+</div>
+<button class="btn" onclick="submitOrder()">🚀 إرسال الطلب - وخصم تلقائي</button>
+<p id="orderMsg"></p>
+</div>
+</div>
+
+<!-- الشحن -->
+<div id="shop" class="page">
+<div class="pkg"><div><b>100 عملة</b><br><span class="small">سعر العملة 2 ريال</span></div><b>200 ريال</b><button class="btn" style="width:auto" onclick="buy(100,200)">شراء</button></div>
+<div class="pkg"><div><b>300 عملة</b><br><span class="small">سعر العملة 2 ريال</span></div><b>600 ريال</b><button class="btn" style="width:auto" onclick="buy(300,600)">شراء</button></div>
+<div class="pkg"><div><b>700 عملة 🔥 الأكثر طلباً</b><br><span class="small">سعر العملة 2 ريال</span></div><b>1400 ريال</b><button class="btn" style="width:auto" onclick="buy(700,1400)">شراء</button></div>
+<div id="payBox" style="display:none;background:#1e1e2e;margin:15px;padding:15px;border-radius:15px">
+<b>ادفع عبر:</b><br>جوالي / جيب / فلوسك<br>رقم نقطة الشراء: <b>777000000</b> - غيره برقمك<br><span class="small">حول المبلغ، بعدين ارسل سكرين شوت للواتساب وأنا أفعل لك الباقة يدوياً</span><br>
+<button class="btn" style="background:#22c55e" onclick="alert('تم إرسال طلبك، حول وارسل السكرين')">✅ أرسلت - سأحول الآن</button>
+</div>
+</div>
+
+<script>
+let coins=100, done=0;
+function show(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));document.getElementById(id).classList.add('show');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active')}
+function openLink(u){window.open(u,'_blank')}
+function doneTask(){coins+=3;done++;if(done>=10){coins+=10;done=0;alert('مبروك! أكملت 10 عمليات وحصلت على 10 عملات مجانية 🎁')}update()}
+function update(){document.getElementById('coins').innerText=coins;document.getElementById('bonusCount').innerText=done;document.getElementById('bar').style.width=(done*10)+'%';document.getElementById('bonusText').innerText='باقي '+(10-done)+' عمليات للبونص'}
+function calc(){let c=document.getElementById('count').value||0;let p=document.getElementById('type').value;document.getElementById('cost').innerText=c*p}
+function submitOrder(){let c=document.getElementById('count').value;let p=document.getElementById('type').value;let cost=c*p;if(coins<cost){alert('رصيدك غير كافي، اشحن عملات');return}coins-=cost;update();document.getElementById('orderMsg').innerHTML='✅ تم إرسال طلبك! تم خصم '+cost+' عملة. حسابك: '+document.getElementById('user').value}
+function buy(c,price){document.getElementById('payBox').style.display='block';alert('اخترت '+c+' عملة بـ '+price+' ريال. حول المبلغ وارسل السكرين')}
+calc();update();
+</script>
+</body>
+</html>
