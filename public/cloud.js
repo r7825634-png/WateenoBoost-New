@@ -34,6 +34,18 @@ const RPC = {
 
 const $ = (id) => document.getElementById(id);
 
+function isEmailVerified(user=session?.user){
+  return !!(user?.email_confirmed_at || user?.confirmed_at);
+}
+
+function validateEmail(email){
+  const clean=String(email||"").trim().toLowerCase();
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean)){
+    throw new Error("أدخل بريداً إلكترونياً صحيحاً ويمكنك استقبال الرسائل عليه");
+  }
+  return clean;
+}
+
 const status = (msg, bad=false) => {
   const el=$("cloudStatus") || $("gateStatus");
   if(el){
@@ -1010,7 +1022,7 @@ async function connect(url,key){
     (_event,newSession)=>{
       session=newSession;
 
-      if(session){
+      if(session && isEmailVerified(session.user)){
         setupRealtime();
 
         setTimeout(()=>{
@@ -1018,6 +1030,9 @@ async function connect(url,key){
         },0);
 
         if(window.setWateenoAuth) window.setWateenoAuth(true);
+      }else if(session){
+        if(window.setWateenoAuth) window.setWateenoAuth(false);
+        status("حسابك لم يؤكد البريد الإلكتروني بعد. افتح رسالة التأكيد ثم سجّل الدخول.",true);
       }else{
         cloudTasks=[];
         ownedTasks=[];
@@ -1068,18 +1083,22 @@ async function connect(url,key){
   authSubscription=subscription;
 
   status(
-    session
+    session && isEmailVerified(session.user)
       ?"متصل — تم استعادة جلسة المستخدم"
-      :"متصل — سجّل الدخول"
+      :session
+        ?"البريد الإلكتروني غير مؤكد. افتح رسالة التأكيد أولاً."
+        :"متصل — سجّل الدخول"
   );
 
-  if(session){
+  if(session && isEmailVerified(session.user)){
     setupRealtime();
     await refresh();
 
     if(window.setWateenoAuth){
       window.setWateenoAuth(true);
     }
+  }else if(window.setWateenoAuth){
+    window.setWateenoAuth(false);
   }
 
   return true;
@@ -1092,31 +1111,24 @@ async function connect(url,key){
 async function signUp(email,password,handle){
   if(!sb) throw new Error("اربط Supabase أولاً");
 
+  const cleanEmail=validateEmail(email);
   const clean=String(handle||"")
     .toLowerCase()
     .replace(/[^a-z0-9_]/g,"")
     .slice(0,24);
 
-  if(!email || password.length<8 || clean.length<3){
-    throw new Error("أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل واسم مستخدم من 3 أحرف");
-  }
-
-  const phoneInput=$("authPhone");
-  const phone=phoneInput?.value?.trim()||"";
-
-  if(phone){
-    normalizePhone(phone);
+  if(password.length<8 || clean.length<3){
+    throw new Error("أدخل كلمة مرور من 8 أحرف على الأقل واسم مستخدم من 3 أحرف");
   }
 
   const {data,error}=await sb.auth.signUp({
-    email,
+    email:cleanEmail,
     password,
     options:{
+      emailRedirectTo:window.location.origin+window.location.pathname,
       data:{
         handle:clean,
-        display_name:handle.trim(),
-        contact_phone:phone||null,
-        phone_verification_required:true
+        display_name:String(handle||"").trim()
       }
     }
   });
@@ -1125,62 +1137,73 @@ async function signUp(email,password,handle){
 
   session=data.session;
 
-  if(session){
+  if(session && isEmailVerified(session.user)){
     setupRealtime();
     await refresh();
-
-    status("تم إنشاء الحساب وتسجيل الدخول");
-
-    if(window.setWateenoAuth){
-      window.setWateenoAuth(true);
-    }
-
-    if(phone){
-      try{
-        await requestPhoneVerification(phone);
-      }catch(e){
-        notify(
-          "تم إنشاء الحساب، لكن تعذر إرسال SMS. يمكنك إعادة المحاولة لاحقاً أو تأكيد بريدك الإلكتروني. رقم الهاتف لم يوثق بعد."
-        );
-        console.error(e);
-      }
-    }
+    status("تم إنشاء الحساب وتأكيد البريد الإلكتروني");
+    if(window.setWateenoAuth) window.setWateenoAuth(true);
   }else{
-    status("تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.");
-
-    if(phone){
-      notify(
-        "تم تسجيل طلب الحساب. بعد تأكيد البريد وتسجيل الدخول يمكنك طلب رمز SMS لتوثيق الهاتف."
-      );
-    }
+    if(window.setWateenoAuth) window.setWateenoAuth(false);
+    status("تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم سجّل الدخول.");
+    notify("أرسلنا رابط تأكيد إلى بريدك. استخدم بريداً حقيقياً ويمكنك فتح رسائله، ولن تتمكن من الدخول قبل تأكيده.");
   }
 }
 
 async function signIn(email,password){
   if(!sb) throw new Error("اربط Supabase أولاً");
 
-  if(!email||!password){
-    throw new Error("أدخل البريد وكلمة المرور");
-  }
+  const cleanEmail=validateEmail(email);
+  if(!password) throw new Error("أدخل كلمة المرور");
 
   const {data,error}=await sb.auth.signInWithPassword({
-    email,
+    email:cleanEmail,
     password
   });
 
-  if(error) fail(error);
+  if(error){
+    if(String(error.message||"").toLowerCase().includes("email not confirmed")){
+      throw new Error("يجب تأكيد بريدك الإلكتروني أولاً. افتح رسالة التأكيد ثم حاول تسجيل الدخول.");
+    }
+    fail(error);
+  }
+
+  if(!isEmailVerified(data.user)){
+    await sb.auth.signOut();
+    session=null;
+    if(window.setWateenoAuth) window.setWateenoAuth(false);
+    throw new Error("لم يتم تأكيد البريد الإلكتروني بعد. أرسلنا لك رابط التأكيد؛ افتحه ثم سجّل الدخول.");
+  }
 
   session=data.session;
-
   setupRealtime();
-
   await refresh();
+  status("تم تسجيل الدخول بعد تأكيد البريد الإلكتروني");
 
-  status("تم تسجيل الدخول");
+  if(window.setWateenoAuth) window.setWateenoAuth(true);
+}
 
-  if(window.setWateenoAuth){
-    window.setWateenoAuth(true);
-  }
+async function requestPasswordReset(email){
+  if(!sb) throw new Error("اربط Supabase أولاً");
+  const cleanEmail=validateEmail(email);
+
+  const {error}=await sb.auth.resetPasswordForEmail(cleanEmail,{
+    redirectTo:window.location.origin+window.location.pathname
+  });
+
+  if(error) fail(error);
+  notify("إذا كان البريد مسجلاً، فستصلك رسالة تحتوي على رابط إعادة تعيين كلمة المرور.");
+  return true;
+}
+
+async function updateAccountPassword(password){
+  if(!sb || !session?.user) throw new Error("افتح رابط استعادة كلمة المرور من بريدك أولاً");
+  if(String(password||"").length<8) throw new Error("كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف");
+
+  const {error}=await sb.auth.updateUser({password:String(password)});
+  if(error) fail(error);
+
+  notify("تم تحديث كلمة المرور بنجاح.");
+  return true;
 }
 
 async function signOut(){
@@ -1461,12 +1484,11 @@ window.WB={
   refreshDailyReward,
   getDailyRewardStatus:()=>dailyRewardState,
 
-  // التحقق من الهاتف
-  requestPhoneVerification,
-  verifyPhoneCode,
-  resendPhoneCode,
+  // تأكيد البريد واستعادة كلمة المرور
   resendEmailVerification,
-  getPhoneVerificationStatus,
+  requestPasswordReset,
+  updateAccountPassword,
+  isEmailVerified:()=>isEmailVerified(),
 
   // القسائم
   createRewardCoupon,
@@ -1605,40 +1627,28 @@ window.addEventListener("DOMContentLoaded",()=>{
     }
   });
 
-  // إرسال رمز الهاتف
-  $("sendPhoneCodeBtn")?.addEventListener("click",async()=>{
-    try{
-      await requestPhoneVerification($("authPhone")?.value);
-    }catch(e){
-      notify(e.message);
-    }
-  });
-
-  // التحقق من رمز الهاتف
-  $("verifyPhoneCodeBtn")?.addEventListener("click",async()=>{
-    try{
-      await verifyPhoneCode(
-        $("authPhone")?.value,
-        $("phoneVerificationCode")?.value
-      );
-    }catch(e){
-      notify(e.message);
-    }
-  });
-
-  // إعادة إرسال SMS
-  $("resendPhoneCodeBtn")?.addEventListener("click",async()=>{
-    try{
-      await resendPhoneCode($("authPhone")?.value);
-    }catch(e){
-      notify(e.message);
-    }
-  });
-
+  // إعادة إرسال تأكيد البريد الإلكتروني
   // إعادة إرسال تأكيد البريد
   $("resendEmailCodeBtn")?.addEventListener("click",async()=>{
     try{
       await resendEmailVerification($("authEmail")?.value);
+    }catch(e){
+      notify(e.message);
+    }
+  });
+
+  $("forgotPasswordBtn")?.addEventListener("click",async()=>{
+    try{
+      await requestPasswordReset($("authEmail")?.value);
+    }catch(e){
+      notify(e.message);
+    }
+  });
+
+  $("saveNewPasswordBtn")?.addEventListener("click",async()=>{
+    try{
+      await updateAccountPassword($("newAccountPassword")?.value);
+      $("newAccountPassword").value="";
     }catch(e){
       notify(e.message);
     }
