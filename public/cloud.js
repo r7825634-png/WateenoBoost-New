@@ -40,7 +40,7 @@ function isEmailVerified(user=session?.user){
 
 function validateEmail(email){
   const clean=String(email||"").trim().toLowerCase();
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clean)){
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)){
     throw new Error("أدخل بريداً إلكترونياً صحيحاً ويمكنك استقبال الرسائل عليه");
   }
   return clean;
@@ -270,7 +270,7 @@ async function resendEmailVerification(email){
 
   if(error) fail(error);
 
-  notify("تم طلب إعادة إرسال رسالة تأكيد البريد. تذكر أن البريد لا يوثق رقم الهاتف.");
+  notify("تم طلب إعادة إرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة لإكمال التفعيل.");
 
   return true;
 }
