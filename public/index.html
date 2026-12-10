@@ -258,9 +258,10 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
    <button class="btn secondary" id="signInBtn">تسجيل الدخول</button>
   </div>
 
-  <button class="btn secondary" id="resendEmailCodeBtn" style="width:100%;margin-top:10px">
-   إعادة إرسال رسالة تأكيد البريد
-  </button>
+  <div class="actions" style="margin-top:10px">
+   <button class="btn secondary" id="resendEmailCodeBtn">إعادة إرسال رابط التأكيد</button>
+   <button class="btn secondary" id="forgotPasswordBtn">نسيت كلمة المرور؟</button>
+  </div>
 
   <div class="tiny" id="gateStatus" style="margin-top:12px">
    جارٍ التحقق من اتصال الخدمة...
@@ -474,42 +475,27 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  </div>
 
  <div class="panel">
-  <h3>📱 توثيق رقم الهاتف</h3>
+  <h3>✉️ تأكيد البريد الإلكتروني</h3>
   <p class="tiny">
-   أدخل رقم هاتف حقيقياً بالصيغة الدولية، مثال: +9677XXXXXXXX.
-   سنطلب إرسال رمز التحقق عبر SMS أولاً.
+   يجب تأكيد بريدك الإلكتروني قبل استخدام التطبيق. استخدم بريداً حقيقياً يمكنك فتح رسائله.
   </p>
-
-  <div class="field">
-   <label>رقم الهاتف</label>
-   <input id="authPhone" type="tel" placeholder="+9677XXXXXXXX" dir="ltr">
+  <div id="emailVerificationStatus" class="tiny" style="margin:10px 0">
+   جارٍ التحقق من حالة البريد الإلكتروني...
   </div>
-
-  <button class="btn" id="sendPhoneCodeBtn" style="width:100%">
-   إرسال رمز التحقق SMS
-  </button>
-
-  <div class="field" style="margin-top:13px">
-   <label>رمز التحقق المرسل إلى الهاتف</label>
-   <input id="phoneVerificationCode" inputmode="numeric" maxlength="6" placeholder="أدخل الرمز المكون من 6 أرقام">
-  </div>
-
-  <div class="actions">
-   <button class="btn success" id="verifyPhoneCodeBtn">تأكيد الرقم</button>
-   <button class="btn secondary" id="resendPhoneCodeBtn">إعادة إرسال SMS</button>
-  </div>
-
-  <div id="phoneStatus" class="tiny" style="margin-top:12px">
-   لم يتم التحقق من حالة رقم الهاتف بعد.
-  </div>
-
-  <div class="notice" style="margin-top:12px">
-   إذا لم تصلك رسالة SMS، يمكنك إعادة المحاولة أو طلب رسالة تأكيد البريد الإلكتروني.
-   تأكيد البريد يثبت ملكية البريد فقط ولا يعني أن رقم الهاتف موثّق.
-  </div>
-
   <button class="btn secondary" id="profileResendEmailBtn" style="width:100%">
-   إعادة إرسال تأكيد البريد الإلكتروني
+   إعادة إرسال رابط التأكيد
+  </button>
+ </div>
+
+ <div class="panel">
+  <h3>🔑 تغيير كلمة المرور</h3>
+  <p class="tiny">بعد فتح رابط استعادة كلمة المرور من بريدك، أدخل كلمة مرور جديدة هنا.</p>
+  <div class="field">
+   <label>كلمة المرور الجديدة</label>
+   <input id="newAccountPassword" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل">
+  </div>
+  <button class="btn" id="saveNewPasswordBtn" style="width:100%">
+   حفظ كلمة المرور الجديدة
   </button>
  </div>
 
@@ -1111,26 +1097,16 @@ document.getElementById('saveProfile').onclick=async()=>{
 
 /* حالة الهاتف */
 function refreshPhoneStatus(){
- const el=document.getElementById('phoneStatus');
+ const el=document.getElementById('emailVerificationStatus');
  if(!el||!window.WB)return;
 
- const state=window.WB.getPhoneVerificationStatus?.()||{};
- const phoneInput=document.getElementById('authPhone');
+ const user=window.WB.getUser?.();
+ const verified=!!(user?.email_confirmed_at||user?.confirmed_at);
 
- if(state.phone&&phoneInput&&!phoneInput.value){
-  phoneInput.value=state.phone;
- }
-
- if(state.verified){
-  el.textContent='✓ رقم الهاتف موثّق بنجاح.';
-  el.style.color='#86efac';
- }else if(state.pending){
-  el.textContent='تم طلب التحقق من الرقم. أدخل رمز SMS الذي وصلك.';
-  el.style.color='#fbbf24';
- }else{
-  el.textContent='رقم الهاتف غير موثّق بعد.';
-  el.style.color='#aaa4c2';
- }
+ el.textContent=verified
+  ?'✓ بريدك الإلكتروني مؤكد ويمكنك استخدام التطبيق.'
+  :'بريدك الإلكتروني غير مؤكد. أعد إرسال رابط التأكيد وافتحه من بريدك.';
+ el.style.color=verified?'#86efac':'#fbbf24';
 }
 
 document.getElementById('profileResendEmailBtn').onclick=async()=>{
