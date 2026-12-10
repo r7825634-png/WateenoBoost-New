@@ -1,0 +1,1559 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171329">
+<meta name="description" content="Wateeno Boost - إدارة مهام ومكافآت ووتينو">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.svg">
+<title>Wateeno Boost</title>
+
+<style>
+:root{
+ --bg:#100e1b;--panel:#1b1830;--panel2:#24203c;
+ --line:#35304f;--ink:#f7f4ff;--muted:#aaa4c2;
+ --purple:#8b5cf6;--pink:#d946ef;--green:#22c55e;
+ --yellow:#fbbf24;--red:#fb7185;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:radial-gradient(ellipse at 50% -20%,#38205f 0,transparent 42%),var(--bg);
+ color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+ padding-bottom:92px;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.app{max-width:760px;margin:auto;min-height:100vh}
+header{
+ padding:22px 18px 18px;
+ background:linear-gradient(135deg,#5424a5,#9b35bb);
+ border-radius:0 0 28px 28px;box-shadow:0 14px 40px #0005;
+}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{
+ width:45px;height:45px;border-radius:15px;background:#ffffff20;
+ display:grid;place-items:center;font-size:25px
+}
+.brand h1{font-size:19px;margin:0}
+.brand small{color:#f0dcff}
+.pill{
+ border:1px solid #ffffff55;background:#ffffff18;
+ padding:7px 10px;border-radius:99px;font-size:11px
+}
+.balance{
+ margin:18px 0 0;background:#fff;color:#211536;border-radius:18px;
+ padding:14px 16px;display:flex;justify-content:space-between;align-items:center
+}
+.balance strong{font-size:25px}
+.balance small{color:#71687f}
+main{padding:15px 14px}
+.notice{
+ border:1px solid #8062bd;background:#332451;border-radius:13px;
+ padding:11px 13px;font-size:12px;color:#e9dcff;line-height:1.8;margin-bottom:14px
+}
+.tabs{
+ position:fixed;z-index:5;bottom:0;left:0;right:0;
+ display:flex;justify-content:center;background:#171329ed;
+ backdrop-filter:blur(16px);border-top:1px solid var(--line);
+ padding:9px 8px calc(9px + env(safe-area-inset-bottom));gap:5px
+}
+.tabs button{
+ width:min(25%,170px);border:0;background:transparent;color:var(--muted);
+ padding:8px 4px;border-radius:12px;font-size:11px
+}
+.tabs button span{display:block;font-size:20px;margin-bottom:3px}
+.tabs button.active{background:#38265c;color:#fff}
+.page{display:none}
+.page.active{display:block}
+.section-head{
+ display:flex;justify-content:space-between;align-items:center;margin:5px 2px 12px
+}
+.section-head h2{font-size:17px;margin:0}
+.muted{color:var(--muted)}
+.tiny{font-size:11px;color:var(--muted);line-height:1.7}
+.filters{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}
+.filter{
+ white-space:nowrap;border:1px solid var(--line);background:var(--panel);
+ color:var(--muted);padding:8px 13px;border-radius:99px;font-size:12px
+}
+.filter.active{background:#6d3db3;border-color:#9869dc;color:white}
+.task{
+ background:linear-gradient(145deg,#211d38,#19162b);
+ border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px
+}
+.task-cover{
+ height:126px;position:relative;background:linear-gradient(120deg,#44236e,#b13e9c);
+ display:flex;align-items:center;justify-content:center;overflow:hidden
+}
+.task-cover img{width:100%;height:100%;object-fit:cover}
+.task-cover .play{
+ position:absolute;width:45px;height:45px;border-radius:50%;
+ display:grid;place-items:center;background:#0008;border:1px solid #ffffff88;font-size:20px
+}
+.task-cover .kind{
+ position:absolute;right:11px;top:10px;background:#120d20bb;
+ padding:5px 9px;border-radius:99px;font-size:11px
+}
+.task-body{padding:13px}
+.owner{display:flex;align-items:center;gap:10px}
+.avatar{
+ width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+ background:linear-gradient(135deg,#8b5cf6,#d946ef);
+ font-weight:800;overflow:hidden;flex:none
+}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.owner b{font-size:13px}
+.owner small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.reward{
+ margin-right:auto;background:#173e32;color:#86efac;
+ padding:7px 9px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap
+}
+.task-desc{font-size:13px;margin:12px 0 7px}
+.task-meta{display:flex;gap:12px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+.actions{display:flex;gap:8px;margin-top:12px}
+.btn{
+ border:0;border-radius:12px;padding:11px 13px;
+ background:linear-gradient(135deg,var(--purple),#a43ed0);
+ color:white;font-weight:750
+}
+.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:#e8e0ff}
+.btn.success{background:#176b47}
+.btn.danger{background:#762b43}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions .btn{flex:1;font-size:12px}
+.panel{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:17px;padding:15px;margin-bottom:13px
+}
+.panel h3{font-size:15px;margin:0 0 13px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;color:#d5cde9;margin-bottom:6px}
+.field input,.field select,.field textarea{
+ width:100%;background:#100e1b;border:1px solid var(--line);
+ border-radius:11px;color:white;padding:12px;outline:none
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--purple)}
+.field textarea{min-height:74px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pricebox{
+ padding:13px;background:#302047;border:1px solid #5c3a81;
+ border-radius:13px;text-align:center;margin:8px 0 13px
+}
+.pricebox strong{font-size:23px;color:#e9b5ff}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:15px}
+.stat small{color:var(--muted)}
+.stat strong{display:block;font-size:22px;margin-top:5px}
+.history{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:9px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px
+}
+.history:last-child{border:0}
+.plus{color:#86efac}
+.minus{color:#fda4af}
+.empty{
+ text-align:center;color:var(--muted);padding:32px 12px;
+ background:var(--panel);border:1px dashed var(--line);border-radius:16px
+}
+.toast{
+ position:fixed;z-index:40;bottom:90px;left:50%;transform:translateX(-50%);
+ background:#f7f2ff;color:#211536;padding:11px 16px;border-radius:12px;
+ box-shadow:0 8px 30px #0008;font-size:13px;display:none;max-width:90%;text-align:center
+}
+.modal{
+ position:fixed;inset:0;background:#080611cc;z-index:30;
+ display:none;align-items:center;justify-content:center;padding:20px
+}
+.modal.show{display:flex}
+.modalbox{
+ width:min(440px,100%);max-height:90vh;overflow:auto;
+ background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:19px
+}
+.modalbox h3{margin-top:0}
+.modalbox p{font-size:13px;line-height:1.7;color:#d1c9e4}
+.authwall{
+ position:fixed;inset:0;z-index:50;background:#100e1b;
+ display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto
+}
+.authwall[hidden]{display:none}
+.authcard{
+ width:min(440px,100%);background:var(--panel);
+ border:1px solid var(--line);border-radius:22px;padding:24px;text-align:center
+}
+.authcard h2{margin:10px 0}
+.authcard p{color:var(--muted);font-size:13px;line-height:1.8}
+.locked .tabs{display:none}
+.daily-float{
+ position:fixed;z-index:20;left:14px;bottom:100px;
+ border:1px solid #a78bfa;background:linear-gradient(135deg,#6d28d9,#a21caf);
+ color:white;border-radius:18px;padding:11px 14px;
+ box-shadow:0 8px 28px #0008;min-width:145px;text-align:center
+}
+.daily-float strong{display:block;font-size:14px}
+.daily-float small{display:block;font-size:10px;margin-top:3px;color:#f3e8ff}
+.daily-float:disabled{opacity:.8}
+.package-option{
+ border:1px solid var(--line);background:#211d38;border-radius:13px;
+ padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center
+}
+.package-option b{color:#e9b5ff}
+.admin-request{
+ background:#211d38;border:1px solid var(--line);
+ border-radius:13px;padding:12px;margin:9px 0
+}
+.admin-request .actions{margin-top:10px}
+.status-chip{
+ display:inline-block;padding:4px 8px;border-radius:20px;
+ background:#34264d;color:#e9d5ff;font-size:10px
+}
+.copy-row{display:flex;gap:7px}
+.copy-row input{flex:1;min-width:0}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+details{margin-top:9px}
+summary{cursor:pointer;font-size:12px;color:#e4d8ff}
+@media(min-width:650px){
+ main{padding:22px}
+ .task-cover{height:155px}
+ .tabs{
+  bottom:14px;left:50%;right:auto;transform:translateX(-50%);
+  width:min(700px,calc(100% - 30px));border:1px solid var(--line);border-radius:18px
+ }
+ .app{padding-bottom:35px}
+ .daily-float{bottom:105px;left:calc(50% - 350px)}
+}
+</style>
+</head>
+
+<body>
+
+<!-- تسجيل الدخول -->
+<div class="authwall" id="authWall">
+ <div class="authcard">
+  <div style="font-size:46px">🚀</div>
+  <h2>مرحباً بك في Wateeno Boost</h2>
+  <p>أنشئ حسابك أو سجّل الدخول للبدء في المهام والمحفظة.</p>
+
+  <div class="field" style="text-align:right">
+   <label>البريد الإلكتروني</label>
+   <input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com">
+  </div>
+
+  <div class="field" style="text-align:right">
+   <label>كلمة المرور</label>
+   <input id="authPassword" type="password" autocomplete="current-password" placeholder="8 أحرف على الأقل">
+  </div>
+
+  <div class="field" id="authHandleField" style="text-align:right">
+   <label>اسم المستخدم عند إنشاء حساب</label>
+   <input id="authHandle" autocomplete="username" placeholder="username">
+  </div>
+
+  <div class="actions">
+   <button class="btn" id="signUpBtn">إنشاء حساب</button>
+   <button class="btn secondary" id="signInBtn">تسجيل الدخول</button>
+  </div>
+
+  <button class="btn secondary" id="resendEmailCodeBtn" style="width:100%;margin-top:10px">
+   إعادة إرسال رسالة تأكيد البريد
+  </button>
+
+  <div class="tiny" id="gateStatus" style="margin-top:12px">
+   جارٍ التحقق من اتصال الخدمة...
+  </div>
+
+  <p class="tiny">
+   استخدم بريداً إلكترونياً حقيقياً وكلمة مرور خاصة بهذا التطبيق.
+   لا نطلب كلمة مرور حسابك في ووتينو.
+  </p>
+ </div>
+</div>
+
+<div class="app" id="appRoot">
+
+<header>
+ <div class="headrow">
+  <div class="brand">
+   <div class="logo">🚀</div>
+   <div>
+    <h1>Wateeno Boost</h1>
+    <small>اكسب عملات • شارك المهام</small>
+   </div>
+  </div>
+  <div class="pill">Wateeno Boost</div>
+ </div>
+
+ <div class="balance">
+  <div>
+   <small>رصيدك الحالي</small><br>
+   <strong id="coins">0</strong> <b>🪙</b>
+  </div>
+  <div style="text-align:left">
+   <small>المهام المكتملة</small><br>
+   <b id="doneCount">0</b>
+  </div>
+ </div>
+</header>
+
+<main>
+
+<div class="notice">
+ تُدار المهام والأرصدة عبر قاعدة بيانات آمنة. تُراجع الإنجازات حالياً،
+ وتُضاف العملات بعد اعتمادها. التحقق الآلي من تنفيذ المهام يحتاج إلى API رسمي من ووتينو.
+</div>
+
+<!-- المهام -->
+<section id="tasksPage" class="page active">
+ <div class="section-head">
+  <h2>📋 المهام المتاحة</h2>
+  <span class="tiny" id="taskCount">0 مهمة</span>
+ </div>
+
+ <div class="filters">
+  <button class="filter active" data-filter="all">الكل</button>
+  <button class="filter" data-filter="follow">متابعة</button>
+  <button class="filter" data-filter="like">إعجاب</button>
+  <button class="filter" data-filter="comment">تعليق</button>
+  <button class="filter" data-filter="promo">مهمة المالك</button>
+ </div>
+
+ <div id="taskList"></div>
+</section>
+
+<!-- إنشاء طلب -->
+<section id="orderPage" class="page">
+ <div class="section-head"><h2>➕ إنشاء طلب جديد</h2></div>
+
+ <div class="panel">
+  <h3>تفاصيل الطلب</h3>
+
+  <div class="field">
+   <label>نوع الطلب</label>
+   <select id="orderType">
+    <option value="follow">متابعين</option>
+    <option value="like">إعجابات</option>
+    <option value="comment">تعليقات</option>
+   </select>
+  </div>
+
+  <div class="field" id="orderUserField">
+   <label>اسم الحساب المراد متابعته في ووتينو</label>
+   <input id="orderUser" placeholder="مثال: ahmed123" maxlength="40">
+  </div>
+
+  <div class="field" id="orderUrlField">
+   <label id="orderUrlLabel">رابط المنشور في ووتينو</label>
+   <input id="orderUrl" type="url" placeholder="https://www.wateeno.com/ring/...">
+   <small class="tiny" id="orderUrlHint">أضف رابط المنشور الذي تريد تنفيذ التفاعل عليه.</small>
+  </div>
+
+  <div class="grid2">
+   <div class="field">
+    <label>العدد المطلوب</label>
+    <input id="orderQty" type="number" min="1" max="5000" value="20">
+   </div>
+   <div class="field">
+    <label>تكلفة الوحدة</label>
+    <input id="orderReward" type="number" value="5" readonly>
+   </div>
+  </div>
+
+  <div class="pricebox">
+   <small>إجمالي العملات التي سيحجزها الطلب</small><br>
+   <strong id="orderCost">100</strong> <small>عملة</small>
+  </div>
+
+  <button class="btn" style="width:100%" id="publishOrder">
+   نشر الطلب في قائمة المهام
+  </button>
+ </div>
+
+ <div class="tiny">
+  التكلفة ثابتة حسب نوع الخدمة: المتابع 5 عملات، الإعجاب 4 عملات، التعليق 4 عملات.
+  تُحجز الميزانية على الخادم قبل نشر الطلب.
+ </div>
+</section>
+
+<!-- المحفظة -->
+<section id="walletPage" class="page">
+ <div class="section-head"><h2>💰 المحفظة</h2></div>
+
+ <div class="statgrid">
+  <div class="stat"><small>الرصيد المتاح</small><strong id="walletCoins">0</strong></div>
+  <div class="stat"><small>إجمالي المكتسب</small><strong id="earnedCoins">0</strong></div>
+  <div class="stat"><small>المهام المكتملة</small><strong id="walletDone">0</strong></div>
+  <div class="stat"><small>طلباتك المنشورة</small><strong id="myOrders">0</strong></div>
+ </div>
+
+ <div class="panel" style="margin-top:13px">
+  <h3>باقات شحن العملات</h3>
+  <p class="tiny">
+   اختر الباقة، ثم حوّل المبلغ إلى إحدى المحافظ الموضحة.
+   أرسل رقم العملية للمراجعة. لن تُضاف العملات إلا بعد اعتماد الإدارة.
+  </p>
+
+  <div id="packageList">
+   <div class="package-option"><span>500 عملة</span><b>250 ريال يمني</b></div>
+   <div class="package-option"><span>1000 عملة</span><b>400 ريال يمني</b></div>
+   <div class="package-option"><span>2000 عملة</span><b>700 ريال يمني</b></div>
+   <div class="package-option"><span>4000 عملة</span><b>1200 ريال يمني</b></div>
+   <div class="package-option"><span>5000 عملة</span><b>2000 ريال يمني</b></div>
+  </div>
+
+  <div class="field">
+   <label>اختر الباقة</label>
+   <select id="selectedPackageCoins">
+    <option value="500">500 عملة — 250 ريال</option>
+    <option value="1000">1000 عملة — 400 ريال</option>
+    <option value="2000">2000 عملة — 700 ريال</option>
+    <option value="4000">4000 عملة — 1200 ريال</option>
+    <option value="5000">5000 عملة — 2000 ريال</option>
+   </select>
+  </div>
+
+  <div class="pricebox">
+   <small>رقم التحويل المطلوب</small><br>
+   <strong>782563426</strong><br>
+   <small>ريال يمني حسب الباقة المختارة</small>
+  </div>
+
+  <div class="field">
+   <label>وسيلة الدفع</label>
+   <select id="paymentWallet">
+    <option value="جيب">محفظة جيب</option>
+    <option value="جوالي">محفظة جوالي</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>رقم العملية أو كود التحويل</label>
+   <input id="transactionCode" placeholder="أدخل رقم العملية بعد التحويل">
+  </div>
+
+  <div class="notice">
+   تنبيه: أدخل رقم هاتف حقيقياً في بيانات حسابك حتى يمكن التواصل معك عند الحاجة
+   إلى تسليم العملات أو معالجة مشكلة في عملية الشراء.
+  </div>
+
+  <button class="btn" id="submitPurchaseBtn" style="width:100%">
+   إرسال طلب الشحن للمراجعة
+  </button>
+
+  <p class="tiny">
+   إرسال الطلب لا يعني اعتماد الدفع. سيظهر الرصيد بعد مراجعة الإدارة واعتماد العملية.
+  </p>
+ </div>
+
+ <div class="panel">
+  <h3>سجل العمليات</h3>
+  <div id="history"></div>
+ </div>
+</section>
+
+<!-- الملف الشخصي -->
+<section id="profilePage" class="page">
+ <div class="section-head"><h2>👤 حسابي</h2></div>
+
+ <div class="panel">
+  <h3>بيانات الحساب</h3>
+  <div class="field">
+   <label>اسم العرض</label>
+   <input id="profileName" placeholder="اسم العرض">
+  </div>
+  <div class="field">
+   <label>اسم المستخدم</label>
+   <input id="profileHandle" placeholder="اسم المستخدم">
+  </div>
+  <button class="btn" style="width:100%" id="saveProfile">
+   حفظ بيانات الحساب
+  </button>
+ </div>
+
+ <div class="panel">
+  <h3>📱 توثيق رقم الهاتف</h3>
+  <p class="tiny">
+   أدخل رقم هاتف حقيقياً بالصيغة الدولية، مثال: +9677XXXXXXXX.
+   سنطلب إرسال رمز التحقق عبر SMS أولاً.
+  </p>
+
+  <div class="field">
+   <label>رقم الهاتف</label>
+   <input id="authPhone" type="tel" placeholder="+9677XXXXXXXX" dir="ltr">
+  </div>
+
+  <button class="btn" id="sendPhoneCodeBtn" style="width:100%">
+   إرسال رمز التحقق SMS
+  </button>
+
+  <div class="field" style="margin-top:13px">
+   <label>رمز التحقق المرسل إلى الهاتف</label>
+   <input id="phoneVerificationCode" inputmode="numeric" maxlength="6" placeholder="أدخل الرمز المكون من 6 أرقام">
+  </div>
+
+  <div class="actions">
+   <button class="btn success" id="verifyPhoneCodeBtn">تأكيد الرقم</button>
+   <button class="btn secondary" id="resendPhoneCodeBtn">إعادة إرسال SMS</button>
+  </div>
+
+  <div id="phoneStatus" class="tiny" style="margin-top:12px">
+   لم يتم التحقق من حالة رقم الهاتف بعد.
+  </div>
+
+  <div class="notice" style="margin-top:12px">
+   إذا لم تصلك رسالة SMS، يمكنك إعادة المحاولة أو طلب رسالة تأكيد البريد الإلكتروني.
+   تأكيد البريد يثبت ملكية البريد فقط ولا يعني أن رقم الهاتف موثّق.
+  </div>
+
+  <button class="btn secondary" id="profileResendEmailBtn" style="width:100%">
+   إعادة إرسال تأكيد البريد الإلكتروني
+  </button>
+ </div>
+
+ <div class="panel">
+  <h3>🎟️ استرداد قسيمة</h3>
+  <div class="field">
+   <label>رمز القسيمة</label>
+   <input id="rewardCouponInput" placeholder="أدخل رمز القسيمة">
+  </div>
+  <button class="btn" id="redeemRewardCouponBtn" style="width:100%">
+   استرداد القسيمة
+  </button>
+  <small class="tiny">تُضاف العملات بعد قبول القسيمة والتحقق من صلاحيتها.</small>
+ </div>
+
+ <div class="panel">
+  <h3>🔐 أمان الحساب</h3>
+  <p class="tiny">
+   حساب Wateeno Boost مستقل عن حسابك في ووتينو.
+   لا تشارك كلمة مرورك مع أي شخص.
+  </p>
+  <button class="btn secondary" style="width:100%" id="signOutBtn">
+   تسجيل الخروج
+  </button>
+ </div>
+
+ <!-- لوحة الإدارة -->
+ <div class="panel" id="adminPanel" hidden>
+  <h3>🛡️ لوحة المالك والإدارة</h3>
+  <p class="tiny">
+   أدوات الإدارة تظهر للحساب المصرح له فقط، وتُحمى الصلاحيات من قاعدة البيانات.
+  </p>
+
+  <button class="btn secondary" id="adminRefresh" style="width:100%;margin-bottom:10px">
+   تحديث بيانات الإدارة
+  </button>
+
+  <div id="adminUsers" class="tiny"></div>
+
+  <hr>
+
+  <h3>💳 طلبات شراء العملات</h3>
+  <p class="tiny">راجع التحويلات ثم اعتمد الطلب أو ارفضه. لن تُضاف العملات قبل الاعتماد.</p>
+  <button class="btn secondary" id="refreshPurchaseRequestsBtn" style="width:100%">
+   تحديث طلبات الشحن
+  </button>
+  <div id="purchaseRequests" style="margin-top:10px">
+   <div class="tiny">اضغط تحديث طلبات الشحن لعرض الطلبات.</div>
+  </div>
+
+  <hr>
+
+  <h3>🎟️ إنشاء قسيمة مكافأة</h3>
+  <div class="field">
+   <label>عدد العملات في القسيمة</label>
+   <input id="couponCoins" type="number" min="1" max="1000000" value="100">
+  </div>
+
+  <button class="btn" id="createRewardCouponBtn" style="width:100%">
+   إنشاء قسيمة صالحة لمدة 48 ساعة
+  </button>
+
+  <div class="field" style="margin-top:12px">
+   <label>كود القسيمة المنشأة</label>
+   <div class="copy-row">
+    <input id="createdCouponCode" readonly placeholder="سيظهر الكود هنا">
+    <button class="btn secondary" id="copyRewardCouponBtn">نسخ</button>
+   </div>
+  </div>
+
+  <button class="btn secondary" id="refreshRewardCouponsBtn" style="width:100%">
+   تحديث قائمة القسائم
+  </button>
+
+  <div id="rewardCouponsList" style="margin-top:10px">
+   <div class="tiny">لا توجد قائمة محمّلة حالياً.</div>
+  </div>
+
+  <hr>
+
+  <h3>⭐ المهمة الترويجية الخاصة بالمالك</h3>
+
+  <div class="field">
+   <label>نوع المهمة</label>
+   <select id="promoType">
+    <option value="follow">متابعة حساب</option>
+    <option value="like">إعجاب بمنشور</option>
+    <option value="comment">تعليق على منشور</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>اسم حساب ووتينو المستهدف</label>
+   <input id="promoHandle" placeholder="username">
+  </div>
+
+  <div class="field" id="promoUrlField">
+   <label>رابط المنشور للإعجاب أو التعليق</label>
+   <input id="promoUrl" type="url" placeholder="https://">
+  </div>
+
+  <div class="field">
+   <label>مكافأة المنفذ</label>
+   <input id="promoReward" type="number" value="10" min="1" max="100" readonly>
+  </div>
+
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+   <input id="promoActive" type="checkbox">
+   تفعيل المهمة وإظهارها للمستخدمين
+  </label>
+
+  <div class="actions">
+   <button class="btn" id="savePromo">حفظ المهمة</button>
+   <button class="btn secondary" id="pausePromo">إيقاف المهمة</button>
+   <button class="btn secondary" id="deletePromo">حذف المهمة</button>
+  </div>
+
+  <div id="promoStatus" class="tiny" style="margin-top:10px">
+   لا توجد مهمة ترويجية نشطة.
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>⭐ مراجعة المهمة الترويجية</h3>
+  <div id="promoReviews" class="tiny">لا توجد إنجازات ترويجية معلقة.</div>
+ </div>
+
+ <div class="panel">
+  <h3>🧾 مراجعة إنجازات طلباتي</h3>
+  <div id="pendingReviews" class="tiny">سجّل الدخول لعرض طلبات اعتماد المهام.</div>
+ </div>
+
+ <div class="panel">
+  <h3>📦 طلباتي المنشورة</h3>
+  <div id="myCloudOrders" class="tiny">سجّل الدخول لعرض طلباتك.</div>
+ </div>
+
+ <div class="panel">
+  <h3>📝 المهام التي أرسلتها للمراجعة</h3>
+  <div id="myCompletions" class="tiny">سجّل الدخول لعرض إنجازاتك.</div>
+ </div>
+
+ <div class="panel">
+  <h3>إعدادات التطبيق</h3>
+  <button class="btn secondary" style="width:100%" id="installBtn" hidden>
+   📲 تثبيت التطبيق
+  </button>
+ </div>
+
+ <div class="panel">
+  <h3>🤝 قناة المجتمع</h3>
+  <p class="tiny">تابع قناة تمويل للحصول على التحديثات والإعلانات.</p>
+  <a class="btn secondary" style="display:block;text-align:center;text-decoration:none"
+   href="https://t.me/mrremy_782563426" target="_blank" rel="noopener">
+   فتح قناة تيليجرام
+  </a>
+ </div>
+
+ <div class="panel">
+  <h3>🆘 الدعم والمساعدة</h3>
+  <p class="tiny">للاستفسارات أو الإبلاغ عن مشكلة، تواصل مع فريق التطبيق.</p>
+  <div class="actions">
+   <a class="btn" style="display:block;text-align:center;text-decoration:none"
+    href="https://wa.me/967782563426" target="_blank" rel="noopener">
+    واتساب الدعم
+   </a>
+   <a class="btn secondary" style="display:block;text-align:center;text-decoration:none"
+    href="mailto:r7825634@gmail.com">البريد الإلكتروني</a>
+  </div>
+  <a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:9px"
+   href="https://t.me/Mrremy_hacker_bot" target="_blank" rel="noopener">
+   بوت الدعم عبر تيليجرام
+  </a>
+ </div>
+
+ <div class="panel">
+  <h3>📄 معلومات التطبيق</h3>
+  <p class="tiny">
+   Wateeno Boost • إصدار 0.4.0<br>
+   منصة مستقلة لإدارة الطلبات والمهام والمكافآت،
+   من تطوير رضوان عبدالكريم السعيدي.
+  </p>
+  <p class="tiny">
+   البريد: r7825634@gmail.com<br>
+   واتساب: +967782563426
+  </p>
+  <details>
+   <summary>سياسة الاستخدام والخصوصية</summary>
+   <p class="tiny">
+    يُستخدم البريد واسم المستخدم لإدارة الحساب والمهام.
+    لا نطلب كلمة مرور حسابك في ووتينو.
+    تُراجع إثباتات الإنجاز يدوياً في المرحلة الحالية.
+    لا يتوفر تحقق آلي من ووتينو قبل تفعيل API رسمي.
+   </p>
+  </details>
+  <details>
+   <summary>الأسئلة الشائعة</summary>
+   <p class="tiny">
+    لا تُضاف مكافأة المهمة إلا بعد اعتماد الإنجاز.
+    إنشاء الطلب يحجز ميزانيته من رصيدك.
+    يمكن إلغاء الطلب المفتوح وفق قواعد النظام.
+    طلب شراء العملات لا يُعتمد إلا بعد مراجعة التحويل.
+   </p>
+  </details>
+ </div>
+</section>
+
+</main>
+
+<nav class="tabs">
+ <button class="active" data-page="tasksPage"><span>📋</span>المهام</button>
+ <button data-page="orderPage"><span>➕</span>اطلب</button>
+ <button data-page="walletPage"><span>💰</span>المحفظة</button>
+ <button data-page="profilePage"><span>👤</span>حسابي</button>
+</nav>
+</div>
+
+<!-- زر المكافأة اليومية العائم -->
+<button class="daily-float" id="dailyRewardBtn" hidden>
+ <strong id="dailyRewardTitle">🎁 مكافأة 20 عملة</strong>
+ <small id="dailyRewardCountdown">كل 24 ساعة</small>
+</button>
+
+<div class="toast" id="toast"></div>
+
+<!-- نافذة إثبات المهمة -->
+<div class="modal" id="proofModal">
+ <div class="modalbox">
+  <h3>إرسال الإنجاز</h3>
+  <p id="modalText">
+   نفّذ المهمة في ووتينو أولاً، ثم اكتب وصفاً أو رابطاً يوضح الإنجاز.
+   لن تُضاف العملات إلا بعد اعتماد صاحب الطلب.
+  </p>
+  <div class="field">
+   <label>وصف الإنجاز أو رابط الإثبات (مطلوب)</label>
+   <textarea id="proofNote" placeholder="اكتب ما نفذته أو أضف رابط إثبات متاحاً للمراجعة"></textarea>
+  </div>
+  <div class="actions">
+   <button class="btn secondary" id="cancelDemo">إلغاء</button>
+   <button class="btn success" id="confirmDemo">إرسال للمراجعة</button>
+  </div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+ onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(fallback)">
+</script>
+<script src="./app-config.js"></script>
+<script src="./cloud.js"></script>
+
+<script>
+let filter='all',pendingTask=null,deferredPrompt=null,pendingPromo=false;
+let dailyTimer=null,adminExtrasLoaded=false;
+
+function toast(message){
+ const el=document.getElementById('toast');
+ el.textContent=message;
+ el.style.display='block';
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.display='none',3000);
+}
+
+window.toast=toast;
+
+function esc(s=''){
+ return String(s).replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function kind(t){
+ return {follow:'متابعة',like:'إعجاب',comment:'تعليق'}[t]||t;
+}
+function icon(t){
+ return {follow:'👤',like:'❤️',comment:'💬'}[t]||'✨';
+}
+
+function render(){
+ const cloudActive=window.WB&&window.WB.isCloudReady()&&window.WB.isSignedIn();
+ const wallet=cloudActive?window.WB.getWallet():{balance:0,earned:0};
+ const transactions=cloudActive?window.WB.getTransactions():[];
+ const completedCount=cloudActive?transactions.filter(x=>x.amount>0).length:0;
+
+ document.getElementById('coins').textContent=wallet.balance;
+ document.getElementById('doneCount').textContent=completedCount;
+ document.getElementById('walletCoins').textContent=wallet.balance;
+ document.getElementById('earnedCoins').textContent=wallet.earned;
+ document.getElementById('walletDone').textContent=completedCount;
+ document.getElementById('myOrders').textContent=
+  cloudActive?window.WB.getOwnedTasks().length:0;
+
+ const sourceTasks=cloudActive?window.WB.getTasks():[];
+ document.getElementById('taskCount').textContent=sourceTasks.length+' مهمة';
+
+ const promo=window.WB?.getOwnerPromo?.();
+ const tasks=sourceTasks
+  .filter(t=>filter==='all'||t.type===filter)
+  .sort((a,b)=>(b.created||0)-(a.created||0));
+
+ let taskMarkup=tasks.map(t=>{
+  const taskDescription=t.type==='follow'
+   ?'تابع الحساب @'+(t.targetHandle||t.owner||'')
+   :t.type==='like'
+    ?'نفّذ إعجاباً على المنشور المحدد'
+    :'اكتب تعليقاً على المنشور المحدد';
+
+  return `<article class="task">
+   ${t.type!=='follow'?`
+    <div class="task-cover">
+     ${t.image?`<img src="${esc(t.image)}" alt="صورة المهمة" onerror="this.style.display='none'">`
+      :`<div style="font-size:48px">${icon(t.type)}</div>`}
+     <div class="play">▶</div>
+     <span class="kind">${kind(t.type)}</span>
+    </div>`:''}
+   <div class="task-body">
+    <div class="owner">
+     <div class="avatar">
+      ${t.avatar?`<img src="${esc(t.avatar)}" alt="">`:t.type==='follow'?'👤':icon(t.type)}
+     </div>
+     <div>
+      <b>${esc(t.display||t.owner||'مستخدم')}</b>
+      <small>${t.owner?'@'+esc(t.owner):'طلب مستخدم'}</small>
+     </div>
+     <div class="reward">+${esc(t.reward)} 🪙</div>
+    </div>
+    <div class="task-desc">${esc(taskDescription)} • المتبقي ${esc(t.qty)}</div>
+    <div class="task-meta">
+     <span>${icon(t.type)} ${kind(t.type)}</span>
+     <span>🪙 ${esc(t.reward)} عملات للمهمة</span>
+     <span>طلب مستخدم</span>
+    </div>
+    <div class="actions">
+     <button class="btn secondary" onclick="openTask('${esc(t.id)}')">فتح الهدف</button>
+     <button class="btn" onclick="askCompletion('${esc(t.id)}')">إرسال الإنجاز</button>
+    </div>
+   </div>
+  </article>`;
+ }).join('');
+
+ if(promo&&promo.active&&(filter==='all'||filter==='promo')){
+  taskMarkup=`<article class="task">
+   <div class="task-cover">
+    <div style="font-size:44px">⭐</div>
+    <span class="kind">مهمة ترويجية من مالك التطبيق</span>
+   </div>
+   <div class="task-body">
+    <div class="owner">
+     <div class="avatar">⭐</div>
+     <div>
+      <b>مهمة Wateeno Boost الترويجية</b>
+      <small>@${esc(promo.target_handle)}</small>
+     </div>
+     <div class="reward">+${esc(promo.reward)} 🪙</div>
+    </div>
+    <div class="task-desc">
+     ${promo.task_type==='follow'?'تابع الحساب المستهدف':
+      'نفّذ '+(promo.task_type==='like'?'إعجاباً':'تعليقاً')+' على المنشور المحدد'}
+    </div>
+    <div class="actions">
+     <button class="btn secondary" onclick="openPromoLink()">فتح الهدف</button>
+     <button class="btn" onclick="askPromoCompletion()">إرسال الإنجاز</button>
+    </div>
+   </div>
+  </article>`+taskMarkup;
+ }
+
+ document.getElementById('taskList').innerHTML=
+  taskMarkup||'<div class="empty">لا توجد مهام متاحة حالياً.</div>';
+
+ const historyEl=document.getElementById('history');
+ if(historyEl){
+  historyEl.innerHTML=transactions.map(h=>{
+   const amount=Number(h.amount)||0;
+   const at=new Date(h.created_at);
+   return `<div class="history">
+    <span>${esc(h.reason)}
+     <small class="tiny" style="display:block">${at.toLocaleString('ar')}</small>
+    </span>
+    <b class="${amount>=0?'plus':'minus'}">${amount>0?'+':''}${amount}</b>
+   </div>`;
+  }).join('')||'<div class="empty">لا توجد عمليات بعد</div>';
+ }
+}
+
+window.render=render;
+
+function openPromoLink(){
+ const p=window.WB?.getOwnerPromo?.();
+ if(!p)return;
+ if(!p.target_url){
+  toast('افتح ووتينو وابحث عن الحساب @'+p.target_handle);
+  return;
+ }
+ window.open(p.target_url,'_blank','noopener');
+}
+
+function askPromoCompletion(){
+ if(!window.WB?.isSignedIn())return toast('سجّل الدخول أولاً');
+ pendingPromo=true;
+ pendingTask=window.WB.getOwnerPromo()?.id;
+ document.getElementById('proofNote').value='';
+ document.getElementById('proofModal').classList.add('show');
+}
+
+function openTask(id){
+ const t=window.WB?.getTask(id);
+ if(!t)return;
+
+ if(t.url){
+  window.open(t.url,'_blank','noopener');
+  return;
+ }
+
+ if(t.type==='follow'){
+  const handle=(t.targetHandle||t.owner||'').replace(/^@/,'');
+  if(handle){
+   const encoded=encodeURIComponent(handle);
+   window.open(`https://www.wateeno.com/profile/${encoded}?u=${encoded}`,'_blank','noopener');
+  }else{
+   toast('اسم الحساب غير متوفر في هذه المهمة');
+  }
+ }else{
+  toast('رابط المنشور غير متوفر حالياً، أبلغ صاحب الطلب');
+ }
+}
+
+function askCompletion(id){
+ if(!window.WB?.isSignedIn()){
+  toast('سجّل الدخول أولاً');
+  return;
+ }
+ pendingTask=id;
+ pendingPromo=false;
+ document.getElementById('proofNote').value='';
+ document.getElementById('proofModal').classList.add('show');
+}
+
+document.getElementById('cancelDemo').onclick=()=>{
+ pendingPromo=false;
+ pendingTask=null;
+ document.getElementById('proofModal').classList.remove('show');
+};
+
+document.getElementById('confirmDemo').onclick=async()=>{
+ const note=document.getElementById('proofNote').value.trim();
+ if(!note)return toast('اكتب وصف الإنجاز أو رابط الإثبات أولاً');
+
+ try{
+  if(pendingPromo){
+   await window.WB.claimPromo(pendingTask,note);
+   pendingPromo=false;
+  }else{
+   await window.WB.claimTask(pendingTask,note);
+  }
+  document.getElementById('proofModal').classList.remove('show');
+  toast('تم إرسال الإنجاز. لن تُضاف العملات قبل اعتماده.');
+ }catch(e){
+  toast(e.message||'تعذر إرسال الإنجاز');
+ }
+};
+
+document.querySelectorAll('.tabs button').forEach(b=>{
+ b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById(b.dataset.page).classList.add('active');
+  window.scrollTo(0,0);
+ };
+});
+
+document.querySelectorAll('.filter').forEach(b=>{
+ b.onclick=()=>{
+  document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  filter=b.dataset.filter;
+  render();
+ };
+});
+
+/* أسعار الطلبات */
+function unitPrice(){
+ return document.getElementById('orderType').value==='follow'?5:4;
+}
+
+function calcCost(){
+ const q=Math.max(0,Number(document.getElementById('orderQty').value)||0);
+ const r=unitPrice();
+ document.getElementById('orderReward').value=r;
+ document.getElementById('orderCost').textContent=q*r;
+}
+
+document.getElementById('orderQty').oninput=calcCost;
+
+document.getElementById('orderType').onchange=()=>{
+ const follow=document.getElementById('orderType').value==='follow';
+
+ document.getElementById('orderUserField').style.display=follow?'block':'none';
+ document.getElementById('orderUser').required=follow;
+
+ document.getElementById('orderUrlField').style.display=follow?'none':'block';
+ document.getElementById('orderUrl').required=!follow;
+
+ calcCost();
+};
+
+document.getElementById('orderType').onchange();
+
+document.getElementById('promoType')?.addEventListener('change',()=>{
+ document.getElementById('promoUrlField').style.display=
+  document.getElementById('promoType').value==='follow'?'none':'block';
+});
+
+/* نشر الطلب */
+document.getElementById('publishOrder').onclick=async()=>{
+ const type=document.getElementById('orderType').value;
+ const targetHandle=document.getElementById('orderUser').value
+  .trim().replace(/^@/,'').trim();
+ let url=document.getElementById('orderUrl').value.trim();
+ const qty=Number(document.getElementById('orderQty').value);
+ const reward=unitPrice();
+
+ if(!window.WB?.isSignedIn()){
+  toast('سجّل الدخول أولاً');
+  return;
+ }
+
+ if(type==='follow'){
+  if(!targetHandle||targetHandle.length<2||targetHandle.length>40){
+   toast('أدخل اسم حساب صحيحاً');
+   return;
+  }
+  const encodedHandle=encodeURIComponent(targetHandle);
+  url=`https://www.wateeno.com/profile/${encodedHandle}?u=${encodedHandle}`;
+ }
+
+ if(type!=='follow'&&!url){
+  toast('أدخل رابط منشور ووتينو');
+  return;
+ }
+
+ let normalizedUrl=null;
+ try{
+  const parsed=new URL(url);
+  const host=['wateeno.com','www.wateeno.com'].includes(parsed.hostname.toLowerCase());
+  const pathOK=type==='follow'
+   ?/^\/profile\/[^/]+$/.test(parsed.pathname)
+   :/^\/ring\/[0-9a-f-]+/i.test(parsed.pathname);
+
+  if(parsed.protocol!=='https:'||!host||!pathOK)throw new Error();
+  normalizedUrl=parsed.href;
+ }catch(e){
+  toast(type==='follow'
+   ?'تعذر إنشاء رابط الحساب، تحقق من اسم المستخدم'
+   :'أدخل رابط منشور صحيحاً من ووتينو');
+  return;
+ }
+
+ if(!Number.isInteger(qty)||qty<1||qty>5000){
+  toast('أدخل عدداً صحيحاً بين 1 و5000');
+  return;
+ }
+
+ try{
+  await window.WB.createTask({
+   type,
+   owner:type==='follow'?targetHandle:null,
+   url:normalizedUrl,
+   image:null,
+   qty,
+   reward
+  });
+
+  document.getElementById('orderUser').value='';
+  document.getElementById('orderUrl').value='';
+  toast('تم نشر الطلب وحجز رصيده على الخادم');
+  document.querySelector('[data-page="tasksPage"]').click();
+ }catch(e){
+  toast(e.message||'تعذر نشر الطلب');
+ }
+};
+
+/* حفظ الملف الشخصي */
+document.getElementById('saveProfile').onclick=async()=>{
+ if(!window.WB?.isSignedIn())return toast('سجّل الدخول أولاً');
+
+ const name=document.getElementById('profileName').value.trim();
+ const handle=document.getElementById('profileHandle').value.trim().replace(/^@/,'');
+
+ if(!name||!handle)return toast('أدخل الاسم واسم المستخدم');
+
+ try{
+  await window.WB.updateProfile(name,handle);
+  toast('تم حفظ بيانات الحساب');
+ }catch(e){
+  toast(e.message);
+ }
+};
+
+/* حالة الهاتف */
+function refreshPhoneStatus(){
+ const el=document.getElementById('phoneStatus');
+ if(!el||!window.WB)return;
+
+ const state=window.WB.getPhoneVerificationStatus?.()||{};
+ const phoneInput=document.getElementById('authPhone');
+
+ if(state.phone&&phoneInput&&!phoneInput.value){
+  phoneInput.value=state.phone;
+ }
+
+ if(state.verified){
+  el.textContent='✓ رقم الهاتف موثّق بنجاح.';
+  el.style.color='#86efac';
+ }else if(state.pending){
+  el.textContent='تم طلب التحقق من الرقم. أدخل رمز SMS الذي وصلك.';
+  el.style.color='#fbbf24';
+ }else{
+  el.textContent='رقم الهاتف غير موثّق بعد.';
+  el.style.color='#aaa4c2';
+ }
+}
+
+document.getElementById('profileResendEmailBtn').onclick=async()=>{
+ try{
+  const email=window.WB?.getUser?.()?.email||
+   document.getElementById('authEmail').value.trim();
+  await window.WB.resendEmailVerification(email);
+ }catch(e){
+  toast(e.message);
+ }
+};
+
+/* المكافأة اليومية */
+function renderDailyReward(state){
+ const btn=document.getElementById('dailyRewardBtn');
+ const title=document.getElementById('dailyRewardTitle');
+ const countdown=document.getElementById('dailyRewardCountdown');
+
+ if(!btn)return;
+
+ if(!window.WB?.isSignedIn()||!state){
+  btn.hidden=true;
+  return;
+ }
+
+ btn.hidden=false;
+
+ if(state.can_claim){
+  btn.disabled=false;
+  title.textContent='🎁 احصل على 20 عملة';
+  countdown.textContent='مكافأتك اليومية جاهزة';
+ }else{
+  btn.disabled=true;
+  title.textContent='🎁 المكافأة اليومية';
+  updateDailyCountdown(state);
+ }
+}
+
+window.renderDailyReward=renderDailyReward;
+
+function updateDailyCountdown(state){
+ const countdown=document.getElementById('dailyRewardCountdown');
+ const title=document.getElementById('dailyRewardTitle');
+ if(!countdown||!state)return;
+
+ let next=state.next_claim_at?new Date(state.next_claim_at).getTime():NaN;
+
+ if(!Number.isFinite(next)&&state.last_claim_at){
+  next=new Date(state.last_claim_at).getTime()+24*60*60*1000;
+ }
+
+ if(!Number.isFinite(next)){
+  countdown.textContent='تُتاح بعد مرور 24 ساعة';
+  return;
+ }
+
+ const remaining=Math.max(0,next-Date.now());
+
+ if(remaining<=0){
+  countdown.textContent='مكافأتك اليومية جاهزة';
+  title.textContent='🎁 احصل على 20 عملة';
+  document.getElementById('dailyRewardBtn').disabled=false;
+  return;
+ }
+
+ const hours=Math.floor(remaining/3600000);
+ const minutes=Math.floor((remaining%3600000)/60000);
+ const seconds=Math.floor((remaining%60000)/1000);
+
+ countdown.textContent=
+  `متبقي ${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+}
+
+document.getElementById('dailyRewardBtn').onclick=async()=>{
+ if(!window.WB?.isSignedIn())return toast('سجّل الدخول أولاً');
+
+ const btn=document.getElementById('dailyRewardBtn');
+ btn.disabled=true;
+
+ try{
+  await window.WB.claimDailyReward();
+  renderDailyReward(window.WB.getDailyRewardStatus());
+  render();
+ }catch(e){
+  toast(e.message||'تعذر استلام المكافأة اليومية');
+  try{await window.WB.refreshDailyReward()}catch(_){}
+ }finally{
+  const state=window.WB.getDailyRewardStatus();
+  renderDailyReward(state);
+ }
+};
+
+dailyTimer=setInterval(()=>{
+ const state=window.WB?.getDailyRewardStatus?.();
+ if(state&&!state.can_claim)updateDailyCountdown(state);
+},1000);
+
+/* الباقات */
+const packagePrices={
+ 500:250,
+ 1000:400,
+ 2000:700,
+ 4000:1200,
+ 5000:2000
+};
+
+function updatePackagePrice(){
+ const coins=Number(document.getElementById('selectedPackageCoins').value);
+ const price=packagePrices[coins];
+ const box=document.querySelector('#walletPage .pricebox strong');
+ if(box)box.textContent='782563426';
+ const small=document.querySelector('#walletPage .pricebox small:last-child');
+ if(small)small.textContent=`قيمة الباقة: ${price} ريال يمني`;
+}
+
+document.getElementById('selectedPackageCoins').addEventListener('change',updatePackagePrice);
+
+/* عرض طلبات الشحن في لوحة الإدارة */
+function renderPurchaseRequests(items){
+ const el=document.getElementById('purchaseRequests');
+ if(!el)return;
+
+ if(!items||!items.length){
+  el.innerHTML='<div class="empty">لا توجد طلبات شحن حالياً.</div>';
+  return;
+ }
+
+ el.innerHTML=items.map(x=>{
+  const id=x.id||x.request_id;
+  const coins=x.package_coins??x.coins??0;
+  const price=x.package_price??x.price??0;
+  const wallet=x.wallet_name||'غير محددة';
+  const payment=x.payment_number||'782563426';
+  const code=x.transaction_code||x.transfer_reference||'غير متوفر';
+  const status=x.status||'pending';
+  const date=x.created_at?new Date(x.created_at).toLocaleString('ar'):'';
+
+  const statusText={
+   pending:'بانتظار المراجعة',
+   approved:'معتمد',
+   rejected:'مرفوض'
+  }[status]||status;
+
+  return `<div class="admin-request">
+   <div style="display:flex;justify-content:space-between;gap:8px">
+    <b>${esc(coins)} عملة</b>
+    <span class="status-chip">${esc(statusText)}</span>
+   </div>
+   <div class="tiny" style="margin-top:7px">
+    المبلغ: ${esc(price)} ريال يمني<br>
+    المحفظة: ${esc(wallet)}<br>
+    رقم التحويل إليه: ${esc(payment)}<br>
+    كود العملية: <b>${esc(code)}</b><br>
+    التاريخ: ${esc(date)}
+   </div>
+   ${status==='pending'?`
+    <div class="actions">
+     <button class="btn success" onclick="reviewPurchase('${esc(id)}',true)">اعتماد وإضافة العملات</button>
+     <button class="btn danger" onclick="reviewPurchase('${esc(id)}',false)">رفض الطلب</button>
+    </div>`:''}
+  </div>`;
+ }).join('');
+}
+
+window.renderPurchaseRequests=renderPurchaseRequests;
+
+async function reviewPurchase(id,approve){
+ const note=prompt(approve?'ملاحظة اعتماد الطلب (اختياري):':'سبب رفض الطلب:');
+ if(note===null)return;
+
+ try{
+  await window.WB.reviewPurchaseRequest(id,approve,note);
+  toast(approve?'تم اعتماد طلب الشحن':'تم رفض طلب الشحن');
+ }catch(e){
+  toast(e.message||'تعذر مراجعة الطلب');
+ }
+}
+
+window.reviewPurchase=reviewPurchase;
+
+/* عرض القسائم */
+function renderRewardCoupons(items){
+ const el=document.getElementById('rewardCouponsList');
+ if(!el)return;
+
+ if(!items||!items.length){
+  el.innerHTML='<div class="empty">لا توجد قسائم مسجلة.</div>';
+  return;
+ }
+
+ el.innerHTML=items.map(x=>{
+  const code=x.code||x.coupon_code||x.redeem_code||'';
+  const coins=x.coins??x.reward_coins??x.amount??'';
+  const expiry=x.expires_at||x.valid_until||x.expiry_at||'';
+  const date=expiry?new Date(expiry).toLocaleString('ar'):'48 ساعة من الإنشاء';
+  return `<div class="history">
+   <span>
+    <b>${esc(code||'قسيمة')}</b>
+    <small class="tiny" style="display:block">
+     ${esc(coins)} عملة • الصلاحية: ${esc(date)}
+    </small>
+   </span>
+   <button class="btn secondary" onclick="copyText('${esc(code)}')">نسخ</button>
+  </div>`;
+ }).join('');
+}
+
+window.renderRewardCoupons=renderRewardCoupons;
+
+async function copyText(value){
+ try{
+  if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(value);
+  }else{
+   const temp=document.createElement('textarea');
+   temp.value=value;
+   document.body.appendChild(temp);
+   temp.select();
+   document.execCommand('copy');
+   temp.remove();
+  }
+  toast('تم النسخ');
+ }catch(e){
+  toast('تعذر النسخ تلقائياً');
+ }
+}
+
+window.copyText=copyText;
+
+/* تحميل أدوات المالك الإضافية */
+async function loadAdminExtras(){
+ if(!window.WB?.isSignedIn()||window.WB.getRole()!=='admin')return;
+
+ try{
+  await Promise.all([
+   window.WB.loadPurchaseRequests(),
+   window.WB.loadRewardCoupons()
+  ]);
+  adminExtrasLoaded=true;
+ }catch(e){
+  console.error(e);
+  toast('تعذر تحميل بعض بيانات الإدارة: '+e.message);
+ }
+}
+
+document.getElementById('adminRefresh').addEventListener('click',async()=>{
+ await loadAdminExtras();
+});
+
+document.getElementById('refreshPurchaseRequestsBtn').addEventListener('click',async()=>{
+ try{
+  await window.WB.loadPurchaseRequests();
+  toast('تم تحديث طلبات الشحن');
+ }catch(e){toast(e.message)}
+});
+
+document.getElementById('refreshRewardCouponsBtn').addEventListener('click',async()=>{
+ try{
+  await window.WB.loadRewardCoupons();
+  toast('تم تحديث القسائم');
+ }catch(e){toast(e.message)}
+});
+
+/* إنشاء قسيمة */
+document.getElementById('createRewardCouponBtn').addEventListener('click',async()=>{
+ try{
+  const amount=Number(document.getElementById('couponCoins').value);
+  const result=await window.WB.createRewardCoupon(amount);
+  document.getElementById('createdCouponCode').value=result.code||'';
+  toast('تم إنشاء القسيمة. انسخ الكود واحتفظ به.');
+ }catch(e){
+  toast(e.message||'تعذر إنشاء القسيمة');
+ }
+});
+
+document.getElementById('copyRewardCouponBtn').addEventListener('click',()=>{
+ const code=document.getElementById('createdCouponCode').value.trim();
+ if(!code)return toast('لا يوجد كود لنسخه');
+ copyText(code);
+});
+
+/* استرداد القسيمة */
+document.getElementById('redeemRewardCouponBtn').addEventListener('click',async()=>{
+ try{
+  const input=document.getElementById('rewardCouponInput');
+  await window.WB.redeemRewardCoupon(input.value);
+  input.value='';
+  toast('تم استرداد القسيمة');
+ }catch(e){
+  toast(e.message||'تعذر استرداد القسيمة');
+ }
+});
+
+/* إرسال طلب شراء */
+document.getElementById('submitPurchaseBtn').addEventListener('click',async()=>{
+ try{
+  await window.WB.submitPurchaseRequest({
+   coins:Number(document.getElementById('selectedPackageCoins').value),
+   wallet:document.getElementById('paymentWallet').value,
+   transactionCode:document.getElementById('transactionCode').value
+  });
+  document.getElementById('transactionCode').value='';
+  toast('تم إرسال طلب الشحن. انتظر مراجعة الإدارة.');
+ }catch(e){
+  toast(e.message||'تعذر إرسال طلب الشحن');
+ }
+});
+
+/* مهمة المالك */
+document.getElementById('savePromo').addEventListener('click',async()=>{
+ try{
+  const type=document.getElementById('promoType').value;
+  const handle=document.getElementById('promoHandle').value.trim().replace(/^@/,'');
+  const url=document.getElementById('promoUrl').value.trim();
+
+  if(!handle)throw new Error('أدخل اسم الحساب المستهدف');
+  if(type!=='follow'&&!url)throw new Error('أدخل رابط المنشور');
+
+  await window.WB.saveOwnerPromo({
+   type,handle,url,reward:10,
+   active:document.getElementById('promoActive').checked
+  });
+  toast('تم حفظ إعدادات المهمة الترويجية');
+ }catch(e){toast(e.message)}
+});
+
+document.getElementById('pausePromo').addEventListener('click',async()=>{
+ try{
+  const promo=window.WB.getOwnerPromo();
+  if(!promo)throw new Error('لا توجد مهمة لإيقافها');
+
+  await window.WB.saveOwnerPromo({
+   type:promo.task_type,
+   handle:promo.target_handle,
+   url:promo.target_url,
+   reward:promo.reward,
+   active:false
+  });
+  toast('تم إيقاف المهمة الترويجية');
+ }catch(e){toast(e.message)}
+});
+
+document.getElementById('deletePromo').addEventListener('click',async()=>{
+ try{
+  if(!confirm('هل تريد حذف المهمة الترويجية؟'))return;
+  await window.WB.deleteOwnerPromo();
+  toast('تم حذف المهمة الترويجية');
+ }catch(e){toast(e.message)}
+});
+
+/* تثبيت التطبيق */
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();
+ deferredPrompt=e;
+ const b=document.getElementById('installBtn');
+ b.hidden=false;
+ b.onclick=async()=>{
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  b.hidden=true;
+ };
+});
+
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ });
+}
+
+/* فتح التطبيق بعد تسجيل الدخول */
+function setUnlocked(ok){
+ document.getElementById('authWall').hidden=!!ok;
+ document.body.classList.toggle('locked',!ok);
+ document.getElementById('gateStatus').textContent=
+  ok?'تم تسجيل الدخول':'التطبيق مقفل حتى تسجيل الدخول';
+
+ if(ok){
+  document.querySelectorAll('.tabs').forEach(x=>x.style.display='flex');
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById('tasksPage').classList.add('active');
+  document.querySelectorAll('.tabs button').forEach(x=>
+   x.classList.toggle('active',x.dataset.page==='tasksPage')
+  );
+
+  render();
+  refreshPhoneStatus();
+
+  setTimeout(()=>{
+   loadAdminExtras();
+   refreshPhoneStatus();
+  },300);
+
+  try{
+   const state=window.WB?.getDailyRewardStatus?.();
+   if(state)renderDailyReward(state);
+  }catch(e){}
+ }else{
+  document.querySelectorAll('.tabs').forEach(x=>x.style.display='none');
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById('profilePage').classList.add('active');
+  document.getElementById('dailyRewardBtn').hidden=true;
+ }
+}
+
+window.setWateenoAuth=setUnlocked;
+
+document.getElementById('authHandleField').style.display='block';
+
+document.getElementById('signUpBtn').addEventListener('click',()=>{
+ document.getElementById('authHandleField').style.display='block';
+});
+
+document.getElementById('signInBtn').addEventListener('click',()=>{
+ document.getElementById('authHandleField').style.display='none';
+});
+
+/* أحداث تسجيل الدخول والخروج والتوثيق موجودة أيضاً في cloud.js */
+calcCost();
+updatePackagePrice();
+render();
+setUnlocked(false);
+</script>
+
+</body>
+</html>
