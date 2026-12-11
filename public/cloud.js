@@ -3,7 +3,7 @@ const createClient = window.supabase?.createClient;
 
 const APP_CONFIG = window.WB_CONFIG || {};
 let sb = null, session = null, cloudTasks = [], channel = null, authSubscription = null;
-let currentWallet = null, currentTransactions = [], pendingReviews = [], ownedTasks = [], myCompletions = [], currentRole = "user", ownerPromo = null, promoReviews = [];
+let currentWallet = null, currentTransactions = [], pendingReviews = [], ownedTasks = [], myCompletions = [], currentRole = "user", ownerPromo = null, promoReviews = [], currentProfilePhone = "";
 
 let dailyRewardState = {
   last_claim_at: null,
@@ -381,6 +381,7 @@ async function redeemRewardCoupon(code){
 // ========================================
 
 const WATEENO_PACKAGES=[
+  {coins:250,price:150},
   {coins:500,price:250},
   {coins:1000,price:400},
   {coins:2000,price:700},
@@ -398,87 +399,42 @@ async function submitPurchaseRequest({
   transactionCode
 }){
   if(!session?.user) throw new Error("سجّل الدخول أولاً");
-
-  const pack=WATEENO_PACKAGES.find(x=>x.coins===Number(coins));
-
-  if(!pack) throw new Error("الباقة المختارة غير صحيحة");
-
+  if(!currentProfilePhone) throw new Error("أضف رقم هاتفك الحقيقي واحفظه من قسم حسابي قبل شراء الباقة");
   const allowedWallets=["جيب","جوالي"];
-
-  if(!allowedWallets.includes(wallet)){
-    throw new Error("اختر محفظة جيب أو محفظة جوالي");
-  }
-
+  if(!allowedWallets.includes(wallet)) throw new Error("اختر محفظة جيب أو محفظة جوالي");
   const code=String(transactionCode||"").trim();
-
-  if(code.length<4 || code.length>120){
-    throw new Error("أدخل كود العملية الصحيح");
-  }
-
-  if(!/^[\p{L}\p{N}\s\-_.:/]+$/u.test(code)){
-    throw new Error("كود العملية يحتوي على رموز غير مدعومة");
-  }
-
-  const {data,error}=await sb.rpc(RPC.submitPurchase,{
-    p_package_coins:pack.coins,
-    p_package_price:pack.price,
-    p_wallet_name:wallet,
-    p_payment_number:"782563426",
-    p_transaction_code:code
+  if(code.length<4 || code.length>200) throw new Error("أدخل رقم العملية أو كود التحويل الصحيح");
+  const {data:pack,error:packageError}=await sb.from("coin_packages")
+    .select("id,coins,price_yer").eq("coins",Number(coins)).eq("active",true).maybeSingle();
+  if(packageError) fail(packageError);
+  if(!pack) throw new Error("الباقة المختارة غير متاحة حالياً");
+  const {data,error}=await sb.rpc("create_recharge_request",{
+    p_package_id:pack.id,
+    p_payment_method:wallet,
+    p_transfer_reference:code
   });
-
   if(error) fail(error);
-
-  notify("تم إرسال طلب الشحن إلى الإدارة. ستضاف العملات بعد مراجعة الدفع.");
-
+  notify("تم إرسال طلب شراء الباقة. سيظهر للمالك اسم المستخدم ورقم الهاتف بعد مراجعة التحويل.");
   return data;
 }
-
 async function loadPurchaseRequests(){
-  if(!session?.user || currentRole!=="admin"){
-    purchaseRequests=[];
-    return purchaseRequests;
-  }
-
-  const {data,error}=await sb.rpc(RPC.listPurchases);
-
+  if(!session?.user || currentRole!=="admin"){purchaseRequests=[];return purchaseRequests;}
+  const {data,error}=await sb.rpc("admin_list_recharge_requests");
   if(error) fail(error);
-
   purchaseRequests=data||[];
-
-  if(typeof window.renderPurchaseRequests==="function"){
-    window.renderPurchaseRequests(purchaseRequests);
-  }
-
+  if(typeof window.renderPurchaseRequests==="function") window.renderPurchaseRequests(purchaseRequests);
   return purchaseRequests;
 }
-
 async function reviewPurchaseRequest(requestId,approve,adminNote=""){
-  if(!session?.user || currentRole!=="admin"){
-    throw new Error("ليس لديك صلاحية اعتماد طلبات الشحن");
-  }
-
+  if(!session?.user || currentRole!=="admin") throw new Error("ليس لديك صلاحية اعتماد طلبات الشحن");
   if(!requestId) throw new Error("رقم طلب الشحن غير صحيح");
-
-  const {data,error}=await sb.rpc(RPC.reviewPurchase,{
-    p_request_id:requestId,
-    p_approve:!!approve,
-    p_admin_note:String(adminNote||"").trim()
-  });
-
+  const {data,error}=await sb.rpc("admin_review_recharge",{p_request_id:requestId,p_approve:!!approve});
   if(error) fail(error);
-
   await refresh();
   await loadPurchaseRequests();
-
-  notify(approve
-    ?"تم اعتماد طلب الشحن. راجع رصيد المستخدم."
-    :"تم رفض طلب الشحن."
-  );
-
+  notify(approve?"تم اعتماد طلب الشحن وإضافة العملات إلى المحفظة.":"تم رفض طلب الشحن.");
   return data;
 }
-
 // ========================================
 // تحديث بيانات التطبيق
 // ========================================
@@ -494,6 +450,7 @@ async function refresh(){
     txRes,
     reviewRes,
     profileRes,
+    contactRes,
     myCompletionRes,
     promoRes,
     promoReviewRes
@@ -522,6 +479,11 @@ async function refresh(){
       .eq("id",uid)
       .maybeSingle(),
 
+    sb.from("user_contact_info")
+      .select("phone")
+      .eq("user_id",uid)
+      .maybeSingle(),
+
     sb.from("task_completions")
       .select("id,status,note,created_at,task:tasks!inner(task_type,target_handle,reward_per_completion)")
       .eq("worker_id",uid)
@@ -544,6 +506,7 @@ async function refresh(){
     ["سجل العمليات",txRes],
     ["طلبات المراجعة",reviewRes],
     ["الملف الشخصي",profileRes],
+    ["رقم الهاتف",contactRes],
     ["إنجازاتي",myCompletionRes],
     ["المهمة الترويجية",promoRes],
     ["مراجعات المهمة الترويجية",promoReviewRes]
@@ -576,6 +539,9 @@ async function refresh(){
     if(name) name.value=profileRes.data.display_name||"";
     if(handle) handle.value=profileRes.data.handle||"";
   }
+  currentProfilePhone=contactRes.data?.phone||"";
+  const phoneInput=$("profilePhone");
+  if(phoneInput) phoneInput.value=currentProfilePhone;
 
   ownerPromo=(promoRes.data||[]).find(x=>x.active)||
     ((currentRole==="admin")?(promoRes.data||[])[0]||null:null);
@@ -1037,6 +1003,7 @@ async function connect(url,key){
         cloudTasks=[];
         ownedTasks=[];
         currentWallet=null;
+        currentProfilePhone="";
         currentTransactions=[];
         pendingReviews=[];
         myCompletions=[];
@@ -1397,31 +1364,20 @@ async function reviewPromo(id,approve){
 // الملف الشخصي
 // ========================================
 
-async function updateProfile(name,handle){
+async function updateProfile(name,handle,phone=""){
   if(!session) throw new Error("سجّل الدخول أولاً");
-
-  const clean=handle.toLowerCase()
-    .replace(/[^a-z0-9_]/g,"")
-    .slice(0,24);
-
-  if(clean.length<3){
-    throw new Error("اسم المستخدم يجب أن يتكون من 3 أحرف على الأقل باستخدام أحرف إنجليزية أو أرقام أو _");
-  }
-
-  if(!name || name.length>60){
-    throw new Error("اسم العرض مطلوب ولا يتجاوز 60 حرفاً");
-  }
-
-  const {error}=await sb.from("profiles").update({
-    display_name:name,
-    handle:clean
-  }).eq("id",session.user.id);
-
+  const clean=handle.toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24);
+  if(clean.length<3) throw new Error("اسم المستخدم يجب أن يتكون من 3 أحرف على الأقل باستخدام أحرف إنجليزية أو أرقام أو _");
+  if(!name || name.length>60) throw new Error("اسم العرض مطلوب ولا يتجاوز 60 حرفاً");
+  const cleanPhone=String(phone||"").trim().replace(/[\s()-]/g,"");
+  if(cleanPhone && !/^\+[1-9]\d{7,14}$/.test(cleanPhone)) throw new Error("أدخل رقم الهاتف بالصيغة الدولية، مثال: +9677XXXXXXXX");
+  const {error}=await sb.from("profiles").update({display_name:name,handle:clean}).eq("id",session.user.id);
   if(error) fail(error);
-
+  const {error:phoneError}=await sb.rpc("save_contact_phone",{p_phone:cleanPhone||null});
+  if(phoneError) fail(phoneError);
+  currentProfilePhone=cleanPhone;
   await refresh();
 }
-
 // ========================================
 // رفع الصور
 // ========================================
