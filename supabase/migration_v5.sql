@@ -1,5 +1,5 @@
 -- Wateeno Boost migration v5.
--- Run after schema.sql, migration_v2.sql, migration_v3.sql and migration_v4.sql.
+-- Run after schema.sql, migration_v2.sql and migration_v3.sql. It is compatible with migration_v4.sql.
 -- Preserves existing accounts, balances and transaction history.
 begin;
 
