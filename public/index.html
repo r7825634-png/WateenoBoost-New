@@ -197,11 +197,15 @@ main{padding:15px 14px}
 .daily-float strong{display:block;font-size:14px}
 .daily-float small{display:block;font-size:10px;margin-top:3px;color:#f3e8ff}
 .daily-float:disabled{opacity:.8}
+.package-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
 .package-option{
  border:1px solid var(--line);background:#211d38;border-radius:13px;
- padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center
+ padding:14px 10px;margin:0;min-width:0;min-height:82px;width:100%;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;
+ color:var(--text);font:inherit;cursor:pointer;text-align:center;transition:border-color .15s,background .15s
 }
-.package-option b{color:#e9b5ff}
+.package-option b{color:#e9b5ff;font-size:13px}
+.package-option.selected{border-color:#a78bfa;background:#30264b;box-shadow:0 0 0 1px #a78bfa inset}
 .admin-request{
  background:#211d38;border:1px solid var(--line);
  border-radius:13px;padding:12px;margin:9px 0
@@ -397,24 +401,15 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
    أرسل رقم العملية للمراجعة. لن تُضاف العملات إلا بعد اعتماد الإدارة.
   </p>
 
-  <div id="packageList">
-   <div class="package-option"><span>500 عملة</span><b>250 ريال يمني</b></div>
-   <div class="package-option"><span>1000 عملة</span><b>400 ريال يمني</b></div>
-   <div class="package-option"><span>2000 عملة</span><b>700 ريال يمني</b></div>
-   <div class="package-option"><span>4000 عملة</span><b>1200 ريال يمني</b></div>
-   <div class="package-option"><span>5000 عملة</span><b>2000 ريال يمني</b></div>
+  <div id="packageList" class="package-grid">
+   <button type="button" class="package-option selected" data-coins="250" aria-pressed="true"><span>250 عملة</span><b>150 ريال يمني</b></button>
+   <button type="button" class="package-option" data-coins="500" aria-pressed="false"><span>500 عملة</span><b>250 ريال يمني</b></button>
+   <button type="button" class="package-option" data-coins="1000" aria-pressed="false"><span>1,000 عملة</span><b>400 ريال يمني</b></button>
+   <button type="button" class="package-option" data-coins="2000" aria-pressed="false"><span>2,000 عملة</span><b>700 ريال يمني</b></button>
+   <button type="button" class="package-option" data-coins="4000" aria-pressed="false"><span>4,000 عملة</span><b>1,200 ريال يمني</b></button>
+   <button type="button" class="package-option" data-coins="5000" aria-pressed="false"><span>5,000 عملة</span><b>2,000 ريال يمني</b></button>
   </div>
-
-  <div class="field">
-   <label>اختر الباقة</label>
-   <select id="selectedPackageCoins">
-    <option value="500">500 عملة — 250 ريال</option>
-    <option value="1000">1000 عملة — 400 ريال</option>
-    <option value="2000">2000 عملة — 700 ريال</option>
-    <option value="4000">4000 عملة — 1200 ريال</option>
-    <option value="5000">5000 عملة — 2000 ريال</option>
-   </select>
-  </div>
+  <input type="hidden" id="selectedPackageCoins" value="250">
 
   <div class="pricebox">
    <small>رقم التحويل المطلوب</small><br>
@@ -436,8 +431,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   </div>
 
   <div class="notice">
-   تنبيه: أدخل رقم هاتف حقيقياً في بيانات حسابك حتى يمكن التواصل معك عند الحاجة
-   إلى تسليم العملات أو معالجة مشكلة في عملية الشراء.
+   تنبيه: احفظ رقم هاتفك الحقيقي من قسم «حسابي» قبل إرسال طلب شراء الباقة؛ سيظهر الرقم للمالك لمراجعة عملية الدفع والتواصل معك عند الحاجة.
   </div>
 
   <button class="btn" id="submitPurchaseBtn" style="width:100%">
@@ -468,6 +462,11 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   <div class="field">
    <label>اسم المستخدم</label>
    <input id="profileHandle" placeholder="اسم المستخدم">
+  </div>
+  <div class="field">
+   <label>رقم الهاتف للتواصل عند الشراء</label>
+   <input id="profilePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+9677XXXXXXXX">
+   <small class="tiny">أدخل رقم هاتفك الحقيقي وبالصيغة الدولية؛ سيظهر للمالك عند إرسال طلب شراء باقة للتواصل معك بشأن التحويل.</small>
   </div>
   <button class="btn" style="width:100%" id="saveProfile">
    حفظ بيانات الحساب
@@ -721,25 +720,6 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 
 <div class="toast" id="toast"></div>
 
-<!-- نافذة إثبات المهمة -->
-<div class="modal" id="proofModal">
- <div class="modalbox">
-  <h3>إرسال الإنجاز</h3>
-  <p id="modalText">
-   نفّذ المهمة في ووتينو أولاً، ثم اكتب وصفاً أو رابطاً يوضح الإنجاز.
-   لن تُضاف العملات إلا بعد اعتماد صاحب الطلب.
-  </p>
-  <div class="field">
-   <label>وصف الإنجاز أو رابط الإثبات (مطلوب)</label>
-   <textarea id="proofNote" placeholder="اكتب ما نفذته أو أضف رابط إثبات متاحاً للمراجعة"></textarea>
-  </div>
-  <div class="actions">
-   <button class="btn secondary" id="cancelDemo">إلغاء</button>
-   <button class="btn success" id="confirmDemo">إرسال للمراجعة</button>
-  </div>
- </div>
-</div>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
  onerror="this.onerror=null;var fallback=document.createElement('script');fallback.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(fallback)">
 </script>
@@ -747,7 +727,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 <script src="./cloud.js"></script>
 
 <script>
-let filter='all',pendingTask=null,deferredPrompt=null,pendingPromo=false;
+let filter='all',deferredPrompt=null;
 let dailyTimer=null,adminExtrasLoaded=false;
 
 function toast(message){
@@ -829,7 +809,7 @@ function render(){
     </div>
     <div class="actions">
      <button class="btn secondary" onclick="openTask('${esc(t.id)}')">فتح الهدف</button>
-     <button class="btn" onclick="askCompletion('${esc(t.id)}')">إرسال الإنجاز</button>
+
     </div>
    </div>
   </article>`;
@@ -856,7 +836,7 @@ function render(){
     </div>
     <div class="actions">
      <button class="btn secondary" onclick="openPromoLink()">فتح الهدف</button>
-     <button class="btn" onclick="askPromoCompletion()">إرسال الإنجاز</button>
+
     </div>
    </div>
   </article>`+taskMarkup;
@@ -882,80 +862,47 @@ function render(){
 
 window.render=render;
 
+let taskReturnTimer=null,taskReturnBusy=false;
+function rememberTaskTarget(kind,id,url){
+ if(!url){toast("رابط الهدف غير متوفر حالياً");return;}
+ try{sessionStorage.setItem("wb_pending_task_return",JSON.stringify({kind:kind,id:id,openedAt:Date.now()}));}catch(e){}
+ window.open(url,"_blank","noopener");
+}
 function openPromoLink(){
- const p=window.WB?.getOwnerPromo?.();
+ const p=window.WB&&window.WB.getOwnerPromo();
  if(!p)return;
- if(!p.target_url){
-  toast('افتح ووتينو وابحث عن الحساب @'+p.target_handle);
-  return;
- }
- window.open(p.target_url,'_blank','noopener');
+ if(!p.target_url){toast("افتح ووتينو وابحث عن الحساب @"+p.target_handle);return;}
+ rememberTaskTarget("promo",p.id,p.target_url);
 }
-
-function askPromoCompletion(){
- if(!window.WB?.isSignedIn())return toast('سجّل الدخول أولاً');
- pendingPromo=true;
- pendingTask=window.WB.getOwnerPromo()?.id;
- document.getElementById('proofNote').value='';
- document.getElementById('proofModal').classList.add('show');
-}
-
 function openTask(id){
- const t=window.WB?.getTask(id);
- if(!t)return;
-
- if(t.url){
-  window.open(t.url,'_blank','noopener');
-  return;
+ const t=window.WB&&window.WB.getTask(id);if(!t)return;
+ let url=t.url||"";
+ if(!url&&t.type==="follow"){
+  const handle=(t.targetHandle||t.owner||"").replace(/^@/,"");
+  if(handle){const encoded=encodeURIComponent(handle);url="https://www.wateeno.com/profile/"+encoded+"?u="+encoded;}
  }
-
- if(t.type==='follow'){
-  const handle=(t.targetHandle||t.owner||'').replace(/^@/,'');
-  if(handle){
-   const encoded=encodeURIComponent(handle);
-   window.open(`https://www.wateeno.com/profile/${encoded}?u=${encoded}`,'_blank','noopener');
-  }else{
-   toast('اسم الحساب غير متوفر في هذه المهمة');
-  }
- }else{
-  toast('رابط المنشور غير متوفر حالياً، أبلغ صاحب الطلب');
- }
+ if(!url){toast(t.type==="follow"?"اسم الحساب غير متوفر في هذه المهمة":"رابط المنشور غير متوفر حالياً، أبلغ صاحب الطلب");return;}
+ rememberTaskTarget("task",id,url);
 }
-
-function askCompletion(id){
- if(!window.WB?.isSignedIn()){
-  toast('سجّل الدخول أولاً');
-  return;
- }
- pendingTask=id;
- pendingPromo=false;
- document.getElementById('proofNote').value='';
- document.getElementById('proofModal').classList.add('show');
-}
-
-document.getElementById('cancelDemo').onclick=()=>{
- pendingPromo=false;
- pendingTask=null;
- document.getElementById('proofModal').classList.remove('show');
-};
-
-document.getElementById('confirmDemo').onclick=async()=>{
- const note=document.getElementById('proofNote').value.trim();
- if(!note)return toast('اكتب وصف الإنجاز أو رابط الإثبات أولاً');
-
+async function processTaskReturn(){
+ if(taskReturnBusy)return;
+ let pending;
+ try{pending=JSON.parse(sessionStorage.getItem("wb_pending_task_return")||"null");}catch(e){pending=null;}
+ if(!pending||!pending.id)return;
+ const elapsed=Date.now()-Number(pending.openedAt||0);
+ if(elapsed<1800){if(!taskReturnTimer)taskReturnTimer=setTimeout(function(){taskReturnTimer=null;processTaskReturn();},1800-elapsed);return;}
+ try{sessionStorage.removeItem("wb_pending_task_return");}catch(e){}
+ if(!window.WB||!window.WB.isSignedIn()){toast("سجّل الدخول مجدداً لتسجيل عودتك من المهمة");return;}
+ taskReturnBusy=true;
  try{
-  if(pendingPromo){
-   await window.WB.claimPromo(pendingTask,note);
-   pendingPromo=false;
-  }else{
-   await window.WB.claimTask(pendingTask,note);
-  }
-  document.getElementById('proofModal').classList.remove('show');
-  toast('تم إرسال الإنجاز. لن تُضاف العملات قبل اعتماده.');
- }catch(e){
-  toast(e.message||'تعذر إرسال الإنجاز');
- }
-};
+  if(pending.kind==="promo")await window.WB.claimPromo(pending.id,"عاد المستخدم من رابط المهمة؛ بانتظار مراجعة المالك.");
+  else await window.WB.claimTask(pending.id,"عاد المستخدم من رابط الهدف؛ بانتظار مراجعة صاحب الطلب.");
+  toast("تم تسجيل عودتك من الهدف. ستُضاف العملات بعد اعتماد الإنجاز من المالك.");
+ }catch(e){toast(e.message||"تعذر تسجيل العودة من المهمة");}
+ finally{taskReturnBusy=false;}
+}
+window.addEventListener("focus",processTaskReturn);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)processTaskReturn();});
 
 document.querySelectorAll('.tabs button').forEach(b=>{
  b.onclick=()=>{
@@ -1084,11 +1031,12 @@ document.getElementById('saveProfile').onclick=async()=>{
 
  const name=document.getElementById('profileName').value.trim();
  const handle=document.getElementById('profileHandle').value.trim().replace(/^@/,'');
+ const phone=document.getElementById('profilePhone').value.trim();
 
  if(!name||!handle)return toast('أدخل الاسم واسم المستخدم');
 
  try{
-  await window.WB.updateProfile(name,handle);
+  await window.WB.updateProfile(name,handle,phone);
   toast('تم حفظ بيانات الحساب');
  }catch(e){
   toast(e.message);
@@ -1206,6 +1154,7 @@ dailyTimer=setInterval(()=>{
 
 /* الباقات */
 const packagePrices={
+ 250:150,
  500:250,
  1000:400,
  2000:700,
@@ -1222,7 +1171,17 @@ function updatePackagePrice(){
  if(small)small.textContent=`قيمة الباقة: ${price} ريال يمني`;
 }
 
-document.getElementById('selectedPackageCoins').addEventListener('change',updatePackagePrice);
+document.getElementById('packageList').addEventListener('click',function(event){
+ const button=event.target.closest('[data-coins]');
+ if(!button)return;
+ document.getElementById('selectedPackageCoins').value=button.dataset.coins;
+ document.querySelectorAll('#packageList .package-option').forEach(function(item){
+  const selected=item===button;
+  item.classList.toggle('selected',selected);
+  item.setAttribute('aria-pressed',selected?'true':'false');
+ });
+ updatePackagePrice();
+});
 
 /* عرض طلبات الشحن في لوحة الإدارة */
 function renderPurchaseRequests(items){
@@ -1238,8 +1197,11 @@ function renderPurchaseRequests(items){
   const id=x.id||x.request_id;
   const coins=x.package_coins??x.coins??0;
   const price=x.package_price??x.price??0;
-  const wallet=x.wallet_name||'غير محددة';
+  const wallet=x.payment_method||x.wallet_name||'غير محددة';
   const payment=x.payment_number||'782563426';
+  const displayName=x.display_name||x.name||'مستخدم';
+  const username=x.handle||x.username||'غير متوفر';
+  const phone=x.phone||x.contact_phone||'لم يضف رقم هاتف';
   const code=x.transaction_code||x.transfer_reference||'غير متوفر';
   const status=x.status||'pending';
   const date=x.created_at?new Date(x.created_at).toLocaleString('ar'):'';
@@ -1256,6 +1218,8 @@ function renderPurchaseRequests(items){
     <span class="status-chip">${esc(statusText)}</span>
    </div>
    <div class="tiny" style="margin-top:7px">
+    المستخدم: ${esc(displayName)} (@${esc(username)})<br>
+    رقم الهاتف: <b>${esc(phone)}</b><br>
     المبلغ: ${esc(price)} ريال يمني<br>
     المحفظة: ${esc(wallet)}<br>
     رقم التحويل إليه: ${esc(payment)}<br>
