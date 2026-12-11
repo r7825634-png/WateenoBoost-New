@@ -1196,7 +1196,7 @@ function renderPurchaseRequests(items){
  el.innerHTML=items.map(x=>{
   const id=x.id||x.request_id;
   const coins=x.package_coins??x.coins??0;
-  const price=x.package_price??x.price??0;
+  const price=x.price_yer??x.package_price??x.price??0;
   const wallet=x.payment_method||x.wallet_name||'غير محددة';
   const payment=x.payment_number||'782563426';
   const displayName=x.display_name||x.name||'مستخدم';
