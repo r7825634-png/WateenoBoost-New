@@ -198,8 +198,8 @@ grant execute on function public.admin_list_recharge_requests() to authenticated
 
 -- Keep the existing 3-argument RPC compatible; add the optional note in a 4-argument overload.
 create or replace function public.create_recharge_request(
-  p_package_id uuid,p_payment_method text,p_transfer_reference text default null,
-  p_payer_wallet_or_note text default null
+  p_package_id uuid,p_payment_method text,p_transfer_reference text,
+  p_payer_wallet_or_note text
 )
 returns uuid
 language plpgsql
