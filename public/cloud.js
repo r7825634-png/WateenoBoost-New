@@ -3,7 +3,7 @@ const createClient = window.supabase?.createClient;
 
 const APP_CONFIG = window.WB_CONFIG || {};
 let sb = null, session = null, cloudTasks = [], channel = null, authSubscription = null;
-let currentWallet = null, currentTransactions = [], pendingReviews = [], ownedTasks = [], myCompletions = [], currentRole = "user", ownerPromo = null, promoReviews = [], currentProfilePhone = "";
+let currentWallet = null, currentTransactions = [], pendingReviews = [], ownedTasks = [], myCompletions = [], myPromoCompletions = [], currentRole = "user", ownerPromo = null, promoReviews = [], currentProfilePhone = "";
 
 let dailyRewardState = {
   last_claim_at: null,
@@ -530,7 +530,8 @@ async function refresh(){
     contactRes,
     myCompletionRes,
     promoRes,
-    promoReviewRes
+    promoReviewRes,
+    promoMyCompletionRes
   ]=await Promise.all([
     sb.rpc("get_available_tasks"),
 
@@ -572,7 +573,13 @@ async function refresh(){
 
     sb.from("owner_promo_completions")
       .select("id,promo_task_id,worker_id,status,proof,created_at,promo:owner_promo_tasks!inner(created_by,target_handle,task_type,reward)")
-      .eq("status","pending")
+      .eq("status","pending"),
+
+    sb.from("owner_promo_completions")
+      .select("id,promo_task_id,status,proof,created_at,promo:owner_promo_tasks!inner(task_type,target_handle,reward)")
+      .eq("worker_id",uid)
+      .order("created_at",{ascending:false})
+      .limit(30)
   ]);
 
   for(const [label,result] of [
@@ -584,7 +591,8 @@ async function refresh(){
     ["رقم الهاتف",contactRes],
     ["إنجازاتي",myCompletionRes],
     ["المهمة الترويجية",promoRes],
-    ["مراجعات المهمة الترويجية",promoReviewRes]
+    ["مراجعات المهمة الترويجية",promoReviewRes],
+    ["إنجازاتي الترويجية",promoMyCompletionRes]
   ]){
     if(result.error){
       throw new Error("تعذر تحميل "+label+": "+result.error.message);
@@ -604,6 +612,7 @@ async function refresh(){
     .filter(x=>x.task?.owner_id===uid);
 
   myCompletions=myCompletionRes.data||[];
+  myPromoCompletions=promoMyCompletionRes.data||[];
 
   if(profileRes.data){
     currentRole=profileRes.data.role||"user";
@@ -767,49 +776,28 @@ function renderOwnedTasks(){
 
 function renderMyCompletions(){
   const el=$("myCompletions");
-  if(!el) return;
-
-  if(!session?.user){
-    el.textContent="سجّل الدخول لعرض إنجازاتك.";
-    return;
-  }
-
-  if(!myCompletions.length){
-    el.textContent="لم ترسل طلبات إنجاز بعد.";
-    return;
-  }
-
-  const labels={
-    pending:"بانتظار المراجعة",
-    approved:"مقبول — تمت إضافة المكافأة",
-    rejected:"مرفوض"
-  };
-
-  el.innerHTML=myCompletions.map(x=>`
+  if(!el)return;
+  if(!session?.user){el.textContent="سجّل الدخول لعرض إنجازاتك.";return;}
+  const entries=[
+    ...myCompletions.map(x=>({...x,task:x.task,note:x.note,kind:"task"})),
+    ...myPromoCompletions.map(x=>({...x,
+      task:{task_type:x.promo?.task_type,target_handle:x.promo?.target_handle,reward_per_completion:x.promo?.reward},
+      note:x.proof,kind:"promo"
+    }))
+  ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if(!entries.length){el.textContent="لم تسجل إنجازات بعد.";return;}
+  const labels={pending:"بانتظار المراجعة",approved:"مكتمل — تمت إضافة المكافأة",rejected:"مرفوض"};
+  el.innerHTML=entries.map(x=>`
     <div class="history">
       <span>
-        <b>
-          ${safe(x.task?.task_type||"مهمة")}
-          @${safe(x.task?.target_handle||"")}
-        </b>
-        <small class="tiny" style="display:block">
-          ${labels[x.status]||x.status}
-        </small>
-        ${x.note?`
-          <small class="tiny" style="display:block">
-            الإثبات: ${safe(x.note)}
-          </small>
-        `:""}
+        <b>${safe(x.kind==="promo"?"مهمة المالك":"مهمة")} • ${safe(x.task?.task_type||"مهمة")} @${safe(x.task?.target_handle||"")}</b>
+        <small class="tiny" style="display:block">${labels[x.status]||x.status}</small>
+        ${x.note?`<small class="tiny" style="display:block">التفاصيل: ${safe(x.note)}</small>`:""}
       </span>
-      <b>
-        ${x.status==="approved"
-          ?"+"+safe(x.task?.reward_per_completion||0)+" 🪙"
-          :""}
-      </b>
+      <b>${x.status==="approved"?"+"+safe(x.task?.reward_per_completion||0)+" 🪙":""}</b>
     </div>
   `).join("");
 }
-
 // ========================================
 // لوحة الإدارة
 // ========================================
@@ -1549,6 +1537,7 @@ window.WB={
   getTasks:()=>cloudTasks,
   getTask:(id)=>cloudTasks.find(t=>t.id===id),
   getOwnerPromo:()=>ownerPromo,
+  getMyPromoCompletions:()=>myPromoCompletions,
 
   getWallet:()=>currentWallet||{balance:0,earned:0},
   getTransactions:()=>currentTransactions,
