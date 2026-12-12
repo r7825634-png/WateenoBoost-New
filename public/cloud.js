@@ -774,42 +774,57 @@ function renderOwnedTasks(){
     return;
   }
 
-  if(!ownedTasks.length){
-    el.textContent="لا توجد طلبات منشورة بعد.";
+  // اعرض كل الطلبات الجارية، وإن لم توجد فاعرض آخر طلب مكتمل فقط.
+  // بهذا لا تتراكم الطلبات المكتملة، ويختفي المكتمل عند نشر طلب جديد.
+  const sorted=[...ownedTasks].sort((a,b)=>(b.created||0)-(a.created||0));
+  const active=sorted.filter(t=>["open","paused"].includes(t.status));
+  const latestCompleted=sorted.find(t=>t.status==="completed");
+  const visible=active.length?active:(latestCompleted?[latestCompleted]:[]);
+
+  if(!visible.length){
+    el.innerHTML='<div class="empty">لا توجد طلبات جارية حالياً.</div>';
     return;
   }
 
-  const labels={
-    open:"نشط",
-    paused:"متوقف مؤقتاً",
-    completed:"مكتمل",
-    cancelled:"ملغي"
-  };
+  const labels={open:"جارٍ التنفيذ",paused:"متوقف مؤقتاً",completed:"مكتمل"};
+  const typeLabels={follow:"متابعين",like:"إعجابات",comment:"تعليقات"};
 
-  el.innerHTML=ownedTasks.map(t=>{
-    const done=Math.max(0,(t.requestedQty||0)-(t.qty||0));
+  el.innerHTML=visible.map(t=>{
+    const requested=Math.max(0,Number(t.requestedQty)||0);
+    const remaining=Math.max(0,Number(t.qty)||0);
+    const done=Math.min(requested,Math.max(0,requested-remaining));
+    const percent=requested?Math.min(100,Math.round(done/requested*100)):(t.status==="completed"?100:0);
+    const completed=t.status==="completed";
     const canCancel=["open","paused"].includes(t.status);
+    const statusClass=completed?"completed":t.status==="paused"?"paused":"";
+    const target=String(t.targetHandle||"").replace(/^@/,"");
 
     return `
-      <div class="history">
-        <span>
-          <b>
-            ${safe(t.type==="follow"?"متابعين":t.type==="like"?"إعجابات":"تعليقات")}
-            @${safe(t.targetHandle)}
-          </b>
-          <small class="tiny" style="display:block">
-            المنجز: ${done}/${t.requestedQty} •
-            المتبقي: ${t.qty} •
-            ${labels[t.status]||t.status}
-          </small>
-        </span>
+      <article class="owned-order-card">
+        <div class="owned-order-top">
+          <div class="owned-order-title">${typeLabels[t.type]||"طلب"} • @${safe(target)}</div>
+          <span class="owned-order-status ${statusClass}">${labels[t.status]||safe(t.status)}</span>
+        </div>
+        <div class="owned-order-meta">
+          <span>الإنجاز</span>
+          <b>${done} / ${requested}</b>
+        </div>
+        <div class="owned-order-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="نسبة إنجاز الطلب">
+          <div class="owned-order-progress-fill" style="width:${percent}%"></div>
+        </div>
+        <div class="owned-order-foot">
+          <span>${completed?"اكتمل الطلب بالكامل":"متبقي "+remaining+" من "+requested}</span>
+          <b>${percent}%</b>
+        </div>
         ${canCancel?`
-          <button class="btn secondary" style="padding:7px 10px"
-            onclick="window.WB.cancelTask('${t.id}')">
-            إلغاء واسترداد
-          </button>
+          <div class="owned-order-actions">
+            <button class="btn secondary" style="padding:7px 10px"
+              onclick="window.WB.cancelTask('${t.id}')">
+              إلغاء واسترداد
+            </button>
+          </div>
         `:""}
-      </div>
+      </article>
     `;
   }).join("");
 }
