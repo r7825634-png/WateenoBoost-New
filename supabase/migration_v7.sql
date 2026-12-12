@@ -36,6 +36,13 @@ $$;
 revoke all on function public.get_available_tasks() from public,anon;
 grant execute on function public.get_available_tasks() to authenticated;
 
+-- The enum-like check gains an explicit auto_return value; do not label a return event as official API verification.
+alter table public.task_completions
+  drop constraint if exists task_completions_verification_method_check;
+alter table public.task_completions
+  add constraint task_completions_verification_method_check
+  check (verification_method in ('owner_review','official_api','admin_review','auto_return'));
+
 -- Atomic, idempotent automatic completion for ordinary tasks.
 -- The return-from-link event is trusted because no official Wateeno API is available yet.
 create or replace function public.claim_task_auto_reward(p_task_id uuid,p_return_note text default null)
@@ -63,15 +70,19 @@ begin
     if v_completion.status='approved' then return v_completion.id; end if;
     if v_completion.status='rejected' then raise exception 'سبق تسجيل هذه المهمة كمرفوضة ولا يمكن تكرار مكافأتها'; end if;
     update public.task_completions
-      set status='approved',verification_method='official_api',
+      set status='approved',verification_method='auto_return',
           note=coalesce(nullif(left(trim(coalesce(p_return_note,'')),1500),''),'عاد المستخدم من رابط المهمة'),
           reviewed_at=now()
       where id=v_completion.id;
     v_id:=v_completion.id;
   else
     if v_task.remaining_count<=0 then raise exception 'اكتمل عدد هذه المهمة'; end if;
+    if (select count(*) from public.task_completions
+        where task_id=p_task_id and status='pending')>=v_task.remaining_count then
+      raise exception 'اكتمل عدد أماكن التنفيذ لهذه المهمة';
+    end if;
     insert into public.task_completions(task_id,worker_id,status,verification_method,note,reviewed_at)
-    values(p_task_id,v_uid,'approved','official_api',
+    values(p_task_id,v_uid,'approved','auto_return',
       coalesce(nullif(left(trim(coalesce(p_return_note,'')),1500),''),'عاد المستخدم من رابط المهمة'),now())
     returning id into v_id;
   end if;
