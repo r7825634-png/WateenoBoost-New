@@ -461,11 +461,41 @@ async function loadPurchaseRequests(){
 async function reviewPurchaseRequest(requestId,approve,adminNote=""){
   if(!session?.user || currentRole!=="admin") throw new Error("ليس لديك صلاحية اعتماد طلبات الشحن");
   if(!requestId) throw new Error("رقم طلب الشحن غير صحيح");
-  const {data,error}=await sb.rpc("admin_review_recharge",{p_request_id:requestId,p_approve:!!approve});
+
+  const reviewedRequest=purchaseRequests.find(item=>String(item.id)===String(requestId));
+  const receiptPath=reviewedRequest?.receipt_path||null;
+
+  const {data,error}=await sb.rpc("admin_review_recharge",{
+    p_request_id:requestId,
+    p_approve:!!approve
+  });
   if(error) fail(error);
+
+  let receiptCleanupWarning=false;
+  if(receiptPath){
+    const {error:removeError}=await sb.storage
+      .from("recharge-receipts")
+      .remove([receiptPath]);
+
+    if(removeError){
+      receiptCleanupWarning=true;
+    }else{
+      const {error:clearError}=await sb.rpc("admin_clear_recharge_receipt",{
+        p_request_id:requestId
+      });
+      if(clearError) receiptCleanupWarning=true;
+    }
+  }
+
   await refresh();
   await loadPurchaseRequests();
-  notify(approve?"تم اعتماد طلب الشحن وإضافة العملات إلى المحفظة.":"تم رفض طلب الشحن.");
+
+  notify(receiptCleanupWarning
+    ?"تم اتخاذ القرار وحفظه، لكن تعذر إكمال حذف صورة الإيصال. يرجى إعادة المحاولة أو مراجعة التخزين."
+    :approve
+      ?"تم اعتماد طلب الشحن وإضافة العملات، وحُذفت صورة الإيصال."
+      :"تم رفض طلب الشحن وحُذفت صورة الإيصال."
+  );
   return data;
 }
 // ========================================
