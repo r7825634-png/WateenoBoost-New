@@ -315,8 +315,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 <main>
 
 <div class="notice">
- تُدار المهام والأرصدة عبر قاعدة بيانات آمنة. تُراجع الإنجازات حالياً،
- وتُضاف العملات بعد اعتمادها. التحقق الآلي من تنفيذ المهام يحتاج إلى API رسمي من ووتينو.
+ تُدار المهام والأرصدة عبر قاعدة بيانات آمنة. عند عودتك من رابط المهمة تُسجل المهمة وتُضاف مكافأتها تلقائياً. لا يتوفر حالياً تحقق رسمي من تنفيذ المتابعة أو التفاعل عبر API من ووتينو.
 </div>
 
 <!-- المهام -->
@@ -438,6 +437,24 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   <div class="field">
    <label>رقم العملية أو كود التحويل</label>
    <input id="transactionCode" placeholder="أدخل رقم العملية بعد التحويل">
+  </div>
+  <div class="field">
+   <label>إضافة رقم المحفظة المستخدمة للدفع أو ملاحظة (اختياري)</label>
+   <input id="payerWalletOrNote" maxlength="300" placeholder="رقم المحفظة التي دفعت منها أو ملاحظة">
+  </div>
+  <div class="field">
+   <label>إرفاق صورة إيصال التحويل (اختياري)</label>
+   <div class="actions">
+    <button type="button" class="btn secondary" id="takeReceiptPhotoBtn">📷 التقاط صورة</button>
+    <button type="button" class="btn secondary" id="chooseReceiptPhotoBtn">🖼️ اختيار صورة</button>
+   </div>
+   <input id="receiptCameraInput" type="file" accept="image/*" capture="environment" hidden>
+   <input id="receiptGalleryInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+   <div id="receiptPreviewWrap" hidden style="margin-top:10px">
+    <img id="receiptPreview" alt="معاينة إيصال التحويل" style="display:block;width:100%;max-height:220px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#100e1b">
+    <button type="button" class="btn danger" id="removeReceiptPhotoBtn" style="width:100%;margin-top:8px">حذف الصورة</button>
+   </div>
+   <small class="tiny">JPG أو PNG أو WEBP، بحد أقصى 5 ميغابايت. الصورة خاصة ولا يراها إلا المالك.</small>
   </div>
 
   <div class="notice">
@@ -661,6 +678,8 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   <button class="btn secondary" style="width:100%" id="installBtn" hidden>
    📲 تثبيت التطبيق
   </button>
+  <button class="btn" style="width:100%;margin-top:9px" id="updateAppBtn" hidden>🔄 تحديث التطبيق</button>
+  <p class="tiny" id="updateAppHint" hidden>قم بتحديث التطبيق واكتشف المزايا الجديدة</p>
  </div>
 
  <div class="panel">
@@ -705,14 +724,14 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
    <p class="tiny">
     يُستخدم البريد واسم المستخدم لإدارة الحساب والمهام.
     لا نطلب كلمة مرور حسابك في ووتينو.
-    تُراجع إثباتات الإنجاز يدوياً في المرحلة الحالية.
-    لا يتوفر تحقق آلي من ووتينو قبل تفعيل API رسمي.
+    تُسجل المكافأة تلقائياً عند العودة من رابط المهمة.
+    لا يتوفر تحقق رسمي من تنفيذ التفاعل قبل تفعيل API ووتينو.
    </p>
   </details>
   <details>
    <summary>الأسئلة الشائعة</summary>
    <p class="tiny">
-    لا تُضاف مكافأة المهمة إلا بعد اعتماد الإنجاز.
+    تُضاف مكافأة المهمة تلقائياً عند العودة من رابطها؛ والعودة وحدها لا تثبت تنفيذ التفاعل فعلياً.
     إنشاء الطلب يحجز ميزانيته من رصيدك.
     يمكن إلغاء الطلب المفتوح وفق قواعد النظام.
     طلب شراء العملات لا يُعتمد إلا بعد مراجعة التحويل.
@@ -769,7 +788,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 <script src="./cloud.js"></script>
 
 <script>
-let filter='all',deferredPrompt=null;
+let filter='all',deferredPrompt=null,selectedReceiptFile=null;
 let dailyTimer=null,adminExtrasLoaded=false;
 
 function toast(message){
@@ -937,9 +956,9 @@ async function processTaskReturn(){
  if(!window.WB||!window.WB.isSignedIn()){toast("سجّل الدخول مجدداً لتسجيل عودتك من المهمة");return;}
  taskReturnBusy=true;
  try{
-  if(pending.kind==="promo")await window.WB.claimPromo(pending.id,"عاد المستخدم من رابط المهمة؛ بانتظار مراجعة المالك.");
-  else await window.WB.claimTask(pending.id,"عاد المستخدم من رابط الهدف؛ بانتظار مراجعة صاحب الطلب.");
-  toast("تم تسجيل عودتك من الهدف. ستُضاف العملات بعد اعتماد الإنجاز من المالك.");
+  if(pending.kind==="promo")await window.WB.claimPromo(pending.id,"عاد المستخدم من رابط المهمة الترويجية.");
+  else await window.WB.claimTask(pending.id,"عاد المستخدم من رابط المهمة.");
+  toast("تم تسجيل الإنجاز وإضافة المكافأة تلقائياً إلى رصيدك.");
  }catch(e){toast(e.message||"تعذر تسجيل العودة من المهمة");}
  finally{taskReturnBusy=false;}
 }
@@ -1323,8 +1342,10 @@ function renderPurchaseRequests(items){
     المحفظة: ${esc(wallet)}<br>
     رقم التحويل إليه: ${esc(payment)}<br>
     كود العملية: <b>${esc(code)}</b><br>
+    رقم المحفظة أو الملاحظة: <b>${esc(x.payer_wallet_or_note||'—')}</b><br>
     التاريخ: ${esc(date)}
    </div>
+   ${x.receipt_url?'<a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="'+esc(x.receipt_url)+'" target="_blank" rel="noopener">عرض صورة الإيصال</a>':'<div class="tiny">لا توجد صورة إيصال مرفقة.</div>'}
    ${status==='pending'?`
     <div class="actions">
      <button class="btn success" onclick="reviewPurchase('${esc(id)}',true)">اعتماد وإضافة العملات</button>
@@ -1463,19 +1484,46 @@ document.getElementById('redeemRewardCouponBtn').addEventListener('click',async(
  }
 });
 
+/* اختيار صورة إيصال الشحن */
+const cameraReceipt=document.getElementById('receiptCameraInput');
+const galleryReceipt=document.getElementById('receiptGalleryInput');
+function setReceiptFile(file){
+ if(!file)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024){toast('اختر صورة JPG أو PNG أو WEBP لا تتجاوز 5 ميغابايت');return;}
+ selectedReceiptFile=file;
+ const preview=document.getElementById('receiptPreview');
+ if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
+ const objectUrl=URL.createObjectURL(file);preview.src=objectUrl;preview.dataset.objectUrl=objectUrl;
+ document.getElementById('receiptPreviewWrap').hidden=false;
+}
+document.getElementById('takeReceiptPhotoBtn').addEventListener('click',()=>cameraReceipt.click());
+document.getElementById('chooseReceiptPhotoBtn').addEventListener('click',()=>galleryReceipt.click());
+cameraReceipt.addEventListener('change',()=>{setReceiptFile(cameraReceipt.files?.[0]);cameraReceipt.value='';});
+galleryReceipt.addEventListener('change',()=>{setReceiptFile(galleryReceipt.files?.[0]);galleryReceipt.value='';});
+document.getElementById('removeReceiptPhotoBtn').addEventListener('click',()=>{
+ selectedReceiptFile=null;const preview=document.getElementById('receiptPreview');
+ if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);
+ preview.removeAttribute('src');delete preview.dataset.objectUrl;
+ document.getElementById('receiptPreviewWrap').hidden=true;
+});
 /* إرسال طلب شراء */
 document.getElementById('submitPurchaseBtn').addEventListener('click',async()=>{
+ const btn=document.getElementById('submitPurchaseBtn');
  try{
-  await window.WB.submitPurchaseRequest({
+  btn.disabled=true;btn.textContent='جارٍ إرسال الطلب…';
+  const result=await window.WB.submitPurchaseRequest({
    coins:Number(document.getElementById('selectedPackageCoins').value),
    wallet:document.getElementById('paymentWallet').value,
-   transactionCode:document.getElementById('transactionCode').value
+   transactionCode:document.getElementById('transactionCode').value,
+   payerWalletOrNote:document.getElementById('payerWalletOrNote').value,
+   receiptFile:selectedReceiptFile
   });
   document.getElementById('transactionCode').value='';
-  toast('تم إرسال طلب الشحن. انتظر مراجعة الإدارة.');
- }catch(e){
-  toast(e.message||'تعذر إرسال طلب الشحن');
- }
+  document.getElementById('payerWalletOrNote').value='';
+  selectedReceiptFile=null;document.getElementById('removeReceiptPhotoBtn').click();
+  toast(result?.receiptError?'تم إرسال الطلب دون إرفاق الصورة بسبب تعذر رفعها.':'تم إرسال طلب الشحن. انتظر مراجعة الإدارة.');
+ }catch(e){toast(e.message||'تعذر إرسال طلب الشحن');}
+ finally{btn.disabled=false;btn.textContent='إرسال طلب الشحن للمراجعة';}
 });
 
 /* مهمة المالك */
@@ -1534,9 +1582,37 @@ window.addEventListener('beforeinstallprompt',e=>{
  };
 });
 
+/* لا يتم تفعيل العامل الجديد إلا بعد ضغط المستخدم على زر التحديث */
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
- window.addEventListener('load',()=>{
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ let swRegistration=null,swReloading=false;
+ const updateBtn=document.getElementById('updateAppBtn');
+ const updateHint=document.getElementById('updateAppHint');
+ function showAppUpdate(){if(updateBtn){updateBtn.hidden=false;updateHint.hidden=false;}}
+ function watchWaitingWorker(){if(swRegistration?.waiting&&navigator.serviceWorker.controller)showAppUpdate();}
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(swReloading)return;swReloading=true;window.location.reload();
+ });
+ window.addEventListener('load',async()=>{
+  try{
+   swRegistration=await navigator.serviceWorker.register('./sw.js');
+   watchWaitingWorker();
+   swRegistration.addEventListener('updatefound',()=>{
+    const installing=swRegistration.installing;if(!installing)return;
+    installing.addEventListener('statechange',()=>{
+     if(installing.state==='installed'&&navigator.serviceWorker.controller)showAppUpdate();
+    });
+   });
+   await swRegistration.update();watchWaitingWorker();
+  }catch(e){console.warn('PWA update check failed',e);}
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&swRegistration)swRegistration.update().then(watchWaitingWorker).catch(()=>{});
+ });
+ updateBtn?.addEventListener('click',()=>{
+  const waiting=swRegistration?.waiting;
+  if(!waiting){updateBtn.hidden=true;updateHint.hidden=true;return;}
+  updateBtn.disabled=true;updateBtn.textContent='جارٍ تحديث التطبيق…';
+  waiting.postMessage({type:'SKIP_WAITING'});
  });
 }
 
