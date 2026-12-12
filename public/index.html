@@ -275,6 +275,18 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 .announcement-card{background:#211d38;border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}
 .announcement-card h4{margin:0 0 7px;font-size:14px}
 .announcement-card p{margin:0;font-size:12px;line-height:1.8;color:#ddd4f0;white-space:pre-wrap}
+
+
+/* اختيار نوع الطلب */
+.order-type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.order-type-card{min-width:0;min-height:112px;padding:13px 6px;border:1px solid var(--border,#39334f);border-radius:15px;background:var(--card,#211d31);color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.order-type-card:active{transform:scale(.97)}
+.order-type-card.selected{border:2px solid var(--primary,#9b7cff);background:rgba(139,104,255,.14);box-shadow:0 0 0 2px rgba(139,104,255,.08)}
+.order-type-card strong{font-size:14px}
+.order-type-card small{font-size:11px;opacity:.75}
+.order-type-icon{font-size:27px;line-height:1.2}
+.order-form-heading{font-weight:700;margin:8px 0 14px;font-size:15px}
+@media(max-width:360px){.order-type-grid{gap:6px}.order-type-card{min-height:100px;padding:10px 3px}.order-type-card strong{font-size:12px}.order-type-card small{font-size:10px}}
 </style>
 </head>
 
@@ -378,9 +390,27 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  <div class="section-head"><h2>➕ إنشاء طلب جديد</h2></div>
 
  <div class="panel">
-  <h3>تفاصيل الطلب</h3>
+  <h3>ما نوع الطلب الذي تريد نشره؟</h3>
 
-  <div class="field">
+  <div class="order-type-grid" role="group" aria-label="اختيار نوع الطلب">
+   <button type="button" class="order-type-card selected" data-order-kind="follow" aria-pressed="true">
+    <span class="order-type-icon">👥</span>
+    <strong>متابعين</strong>
+    <small>5 عملات للوحدة</small>
+   </button>
+   <button type="button" class="order-type-card" data-order-kind="like" aria-pressed="false">
+    <span class="order-type-icon">❤️</span>
+    <strong>لايكات</strong>
+    <small>4 عملات للوحدة</small>
+   </button>
+   <button type="button" class="order-type-card" data-order-kind="comment" aria-pressed="false">
+    <span class="order-type-icon">💬</span>
+    <strong>تعليقات</strong>
+    <small>4 عملات للوحدة</small>
+   </button>
+  </div>
+
+  <div class="field" hidden>
    <label>نوع الطلب</label>
    <select id="orderType">
     <option value="follow">متابعين</option>
@@ -388,6 +418,8 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
     <option value="comment">تعليقات</option>
    </select>
   </div>
+
+  <div class="order-form-heading" id="orderFormHeading">👥 تفاصيل طلب المتابعين</div>
 
   <div class="field" id="orderUserField">
    <label>اسم الحساب المراد متابعته في ووتينو</label>
@@ -1039,8 +1071,28 @@ function calcCost(){
 
 document.getElementById('orderQty').oninput=calcCost;
 
+function selectOrderKind(type){
+ const selector=document.getElementById('orderType');
+ if(!['follow','like','comment'].includes(type))return;
+ selector.value=type;
+ document.querySelectorAll('[data-order-kind]').forEach(card=>{
+  const active=card.dataset.orderKind===type;
+  card.classList.toggle('selected',active);
+  card.setAttribute('aria-pressed',String(active));
+ });
+ document.getElementById('orderFormHeading').textContent=
+  type==='follow'?'👥 تفاصيل طلب المتابعين':
+  type==='like'?'❤️ تفاصيل طلب اللايكات':'💬 تفاصيل طلب التعليقات';
+ selector.onchange();
+}
+
+document.querySelectorAll('[data-order-kind]').forEach(card=>{
+ card.addEventListener('click',()=>selectOrderKind(card.dataset.orderKind));
+});
+
 document.getElementById('orderType').onchange=()=>{
- const follow=document.getElementById('orderType').value==='follow';
+ const type=document.getElementById('orderType').value;
+ const follow=type==='follow';
 
  document.getElementById('orderUserField').style.display=follow?'block':'none';
  document.getElementById('orderUser').required=follow;
@@ -1048,10 +1100,15 @@ document.getElementById('orderType').onchange=()=>{
  document.getElementById('orderUrlField').style.display=follow?'none':'block';
  document.getElementById('orderUrl').required=!follow;
 
+ document.getElementById('orderUrlLabel').textContent=
+  type==='like'?'رابط المنشور المطلوب الحصول على لايكات له':'رابط المنشور المطلوب التعليق عليه';
+ document.getElementById('orderUrlHint').textContent=
+  type==='like'?'أضف رابط منشور ووتينو الذي تريد زيادة الإعجابات عليه.':'أضف رابط منشور ووتينو الذي تريد زيادة التعليقات عليه.';
+
  calcCost();
 };
 
-document.getElementById('orderType').onchange();
+selectOrderKind('follow');
 
 document.getElementById('promoType')?.addEventListener('change',()=>{
  document.getElementById('promoUrlField').style.display=
