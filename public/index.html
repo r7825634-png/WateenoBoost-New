@@ -230,6 +230,14 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  .app{padding-bottom:35px}
  .daily-float{bottom:105px;left:calc(50% - 350px)}
 }
+
+.tabs button{width:min(20%,145px)}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.settings-row:last-child{border-bottom:0}
+.settings-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--purple)}
+.announcement-card{background:#211d38;border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}
+.announcement-card h4{margin:0 0 7px;font-size:14px}
+.announcement-card p{margin:0;font-size:12px;line-height:1.8;color:#ddd4f0;white-space:pre-wrap}
 </style>
 </head>
 
@@ -535,6 +543,15 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   </button>
 
   <div id="adminUsers" class="tiny"></div>
+  <hr>
+  <h3>📢 إرسال إشعار لجميع المستخدمين</h3>
+  <p class="tiny">أرسل إعلاناً عن قسيمة أو عرض أو تحديث. سيظهر للمستخدمين داخل التطبيق. يمكن إضافة رابط قناة Telegram أو صفحة العرض.</p>
+  <div class="field"><label>عنوان الإشعار</label><input id="announcementTitle" maxlength="100" placeholder="مثال: قسيمة جديدة متاحة الآن"></div>
+  <div class="field"><label>نص الإشعار</label><textarea id="announcementBody" maxlength="1000" placeholder="اكتب تفاصيل الإعلان للمستخدمين"></textarea></div>
+  <div class="field"><label>رابط اختياري (Telegram أو صفحة داخلية/خارجية)</label><input id="announcementUrl" type="url" placeholder="https://t.me/..."></div>
+  <button class="btn" id="sendAnnouncementBtn" style="width:100%">إرسال الإشعار للجميع</button>
+  <div id="announcementAdminStatus" class="tiny" style="margin-top:8px"></div>
+
 
   <hr>
 
@@ -704,6 +721,28 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  </div>
 </section>
 
+
+<!-- إعدادات التطبيق -->
+<section id="settingsPage" class="page">
+ <div class="section-head"><h2>⚙️ إعدادات التطبيق</h2></div>
+ <div class="panel">
+  <h3>الإشعارات والتنبيهات</h3>
+  <label class="settings-row"><span><b>الإشعارات</b><small class="tiny" style="display:block">استقبال تنبيهات وإعلانات التطبيق عندما تكون مدعومة.</small></span><input id="settingNotifications" type="checkbox" checked></label>
+  <label class="settings-row"><span><b>الاهتزاز</b><small class="tiny" style="display:block">اهتزاز الهاتف عند التنبيه إذا كان الجهاز يدعم ذلك.</small></span><input id="settingVibration" type="checkbox" checked></label>
+  <div class="tiny" id="notificationPermissionStatus" style="margin:10px 0">حالة إذن الإشعارات: لم يتم التحقق بعد.</div>
+  <button class="btn secondary" id="requestNotificationPermissionBtn" style="width:100%">السماح بإشعارات الهاتف</button>
+ </div>
+ <div class="panel">
+  <h3>📢 إعلانات وتنبيهات Wateeno Boost</h3>
+  <p class="tiny">ستظهر هنا إعلانات المالك، مثل القسائم والعروض الجديدة.</p>
+  <div id="announcementsList"><div class="empty">سجّل الدخول لعرض الإعلانات.</div></div>
+ </div>
+ <div class="panel">
+  <h3>الخصوصية والأذونات</h3>
+  <p class="tiny">لن يطلب التطبيق الكاميرا أو الصور أو أي إذن آخر إلا عند استخدام ميزة تحتاج إليه. يمكنك تغيير إذن الإشعارات لاحقاً من إعدادات الهاتف.</p>
+ </div>
+</section>
+
 </main>
 
 <nav class="tabs">
@@ -711,6 +750,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  <button data-page="orderPage"><span>➕</span>اطلب</button>
  <button data-page="walletPage"><span>💰</span>المحفظة</button>
  <button data-page="profilePage"><span>👤</span>حسابي</button>
+ <button data-page="settingsPage"><span>⚙️</span>الإعدادات</button>
 </nav>
 </div>
 
@@ -912,9 +952,51 @@ document.querySelectorAll('.tabs button').forEach(b=>{
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');
   document.getElementById(b.dataset.page).classList.add('active');
+  try{localStorage.setItem('wb_last_page',b.dataset.page)}catch(e){}
   window.scrollTo(0,0);
  };
 });
+function readAppSettings(){
+ try{
+  const n=localStorage.getItem('wb_setting_notifications');
+  const v=localStorage.getItem('wb_setting_vibration');
+  document.getElementById('settingNotifications').checked=n===null?true:n==='1';
+  document.getElementById('settingVibration').checked=v===null?true:v==='1';
+ }catch(e){}
+ updateNotificationPermissionStatus();
+}
+function updateNotificationPermissionStatus(){
+ const el=document.getElementById('notificationPermissionStatus');
+ if(!el)return;
+ if(!('Notification' in window)){el.textContent='هذا المتصفح لا يدعم إشعارات النظام.';return;}
+ el.textContent='حالة إذن الإشعارات: '+({granted:'مسموح',denied:'مرفوض من إعدادات الجهاز',default:'لم يتم طلب الإذن بعد'}[Notification.permission]||Notification.permission);
+}
+function appNotify(title,body,url){
+ const enabled=document.getElementById('settingNotifications')?.checked!==false;
+ if(!enabled)return;
+ if(document.getElementById('settingVibration')?.checked && navigator.vibrate) navigator.vibrate([120,60,120]);
+ if(document.hidden && 'Notification' in window && Notification.permission==='granted'){
+  const n=new Notification(title,{body:body,icon:'./icons/icon-192.png'});
+  n.onclick=()=>{window.focus();if(url)window.open(url,'_blank','noopener');};
+ }else toast(title+' — '+body);
+}
+window.showWateenoNotification=appNotify;
+document.getElementById('settingNotifications').addEventListener('change',e=>{try{localStorage.setItem('wb_setting_notifications',e.target.checked?'1':'0')}catch(x){}});
+document.getElementById('settingVibration').addEventListener('change',e=>{try{localStorage.setItem('wb_setting_vibration',e.target.checked?'1':'0')}catch(x){}});
+document.getElementById('requestNotificationPermissionBtn').addEventListener('click',async()=>{
+ if(!('Notification' in window)){toast('الإشعارات غير مدعومة في هذا المتصفح');return;}
+ try{await Notification.requestPermission();updateNotificationPermissionStatus();toast(Notification.permission==='granted'?'تم السماح بالإشعارات':'لم يتم السماح بالإشعارات');}
+ catch(e){toast('تعذر طلب إذن الإشعارات');}
+});
+function renderAnnouncements(items){
+ const el=document.getElementById('announcementsList');if(!el)return;
+ if(!items?.length){el.innerHTML='<div class="empty">لا توجد إعلانات جديدة حالياً.</div>';return;}
+ el.innerHTML=items.map(x=>'<article class="announcement-card"><h4>'+esc(x.title)+'</h4><p>'+esc(x.body)+'</p><div class="tiny" style="margin-top:8px">'+new Date(x.created_at).toLocaleString('ar')+'</div>'+(x.target_url?'<a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="'+esc(x.target_url)+'" target="_blank" rel="noopener noreferrer">فتح الرابط</a>':'')+'</article>').join('');
+}
+window.renderAnnouncements=renderAnnouncements;
+readAppSettings();
+try{const saved=localStorage.getItem('wb_last_page');if(saved&&document.getElementById(saved)){const b=document.querySelector('.tabs button[data-page="'+saved+'"]');if(b)b.click();}}catch(e){}
+
 
 document.querySelectorAll('.filter').forEach(b=>{
  b.onclick=()=>{
@@ -923,6 +1005,21 @@ document.querySelectorAll('.filter').forEach(b=>{
   filter=b.dataset.filter;
   render();
  };
+});
+
+
+/* إرسال إعلان عام — التحقق النهائي من الصلاحية يتم داخل Supabase */
+document.getElementById('sendAnnouncementBtn').addEventListener('click',async()=>{
+ const btn=document.getElementById('sendAnnouncementBtn');
+ try{
+  btn.disabled=true;btn.textContent='جارٍ إرسال الإشعار…';
+  await window.WB.sendAnnouncement({title:document.getElementById('announcementTitle').value,body:document.getElementById('announcementBody').value,url:document.getElementById('announcementUrl').value});
+  document.getElementById('announcementTitle').value='';
+  document.getElementById('announcementBody').value='';
+  document.getElementById('announcementUrl').value='';
+  document.getElementById('announcementAdminStatus').textContent='تم نشر الإعلان داخل التطبيق.';
+ }catch(e){toast(e.message||'تعذر إرسال الإشعار');}
+ finally{btn.disabled=false;btn.textContent='إرسال الإشعار للجميع';}
 });
 
 /* أسعار الطلبات */
