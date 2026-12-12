@@ -202,7 +202,7 @@ begin
   end if;
   return true;
 end;
-$;
+$$;
 
 -- Optional payer wallet/note and receipt image path.
 alter table public.recharge_requests
