@@ -1349,7 +1349,6 @@ async function reviewPurchase(id,approve){
 window.reviewPurchase=reviewPurchase;
 
 /* عرض الأكواد الصالحة فقط مع عدّاد انتهاء تلقائي */
-let rewardCouponExpiryTimer=null;
 function couponExpiryTime(item){
  const direct=item.expires_at||item.valid_until||item.expiry_at;
  if(direct){
