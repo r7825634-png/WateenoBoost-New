@@ -770,7 +770,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 
 <script>
 let filter='all',deferredPrompt=null,selectedReceiptFile=null;
-let dailyTimer=null,adminExtrasLoaded=false;
+let dailyTimer=null,adminExtrasLoaded=false,rewardCouponExpiryTimer=null;
 
 function toast(message){
  const el=document.getElementById('toast');
@@ -1284,60 +1284,54 @@ document.getElementById('packageList').addEventListener('click',function(event){
  updatePackagePrice();
 });
 
-/* عرض طلبات الشحن في لوحة الإدارة */
+/* عرض طلبات الشحن في لوحات منفصلة حسب الحالة */
 function renderPurchaseRequests(items){
- const el=document.getElementById('purchaseRequests');
- if(!el)return;
-
- if(!items||!items.length){
-  el.innerHTML='<div class="empty">لا توجد طلبات شحن حالياً.</div>';
-  return;
- }
-
- el.innerHTML=items.map(x=>{
-  const id=x.id||x.request_id;
-  const coins=x.package_coins??x.coins??0;
-  const price=x.price_yer??x.package_price??x.price??0;
-  const wallet=x.payment_method||x.wallet_name||'غير محددة';
-  const payment=x.payment_number||'782563426';
-  const displayName=x.display_name||x.name||'مستخدم';
-  const username=x.handle||x.username||'غير متوفر';
-  const phone=x.phone||x.contact_phone||'لم يضف رقم هاتف';
-  const code=x.transaction_code||x.transfer_reference||'غير متوفر';
-  const status=x.status||'pending';
-  const date=x.created_at?new Date(x.created_at).toLocaleString('ar'):'';
-
-  const statusText={
-   pending:'بانتظار المراجعة',
-   approved:'معتمد',
-   rejected:'مرفوض'
-  }[status]||status;
-
-  return `<div class="admin-request">
-   <div style="display:flex;justify-content:space-between;gap:8px">
-    <b>${esc(coins)} عملة</b>
-    <span class="status-chip">${esc(statusText)}</span>
-   </div>
-   <div class="tiny" style="margin-top:7px">
-    المستخدم: ${esc(displayName)} (@${esc(username)})<br>
-    رقم الهاتف: <b>${esc(phone)}</b><br>
-    المبلغ: ${esc(price)} ريال يمني<br>
-    المحفظة: ${esc(wallet)}<br>
-    رقم التحويل إليه: ${esc(payment)}<br>
-    كود العملية: <b>${esc(code)}</b><br>
-    رقم المحفظة أو الملاحظة: <b>${esc(x.payer_wallet_or_note||'—')}</b><br>
-    التاريخ: ${esc(date)}
-   </div>
-   ${x.receipt_url?'<a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="'+esc(x.receipt_url)+'" target="_blank" rel="noopener">عرض صورة الإيصال</a>':'<div class="tiny">لا توجد صورة إيصال مرفقة.</div>'}
-   ${status==='pending'?`
-    <div class="actions">
-     <button class="btn success" onclick="reviewPurchase('${esc(id)}',true)">اعتماد وإضافة العملات</button>
-     <button class="btn danger" onclick="reviewPurchase('${esc(id)}',false)">رفض الطلب</button>
-    </div>`:''}
-  </div>`;
- }).join('');
+ const rows=Array.isArray(items)?items:[];
+ const groups=[
+  {status:"pending",target:"purchaseRequestsPending",count:"purchasePendingCount",empty:"لا توجد طلبات جديدة تنتظر المراجعة."},
+  {status:"approved",target:"purchaseRequestsApproved",count:"purchaseApprovedCount",empty:"لا توجد طلبات مقبولة."},
+  {status:"rejected",target:"purchaseRequestsRejected",count:"purchaseRejectedCount",empty:"لا توجد طلبات مرفوضة."}
+ ];
+ groups.forEach(group=>{
+  const list=rows.filter(x=>(x.status||"pending")===group.status);
+  const countEl=document.getElementById(group.count);
+  if(countEl)countEl.textContent=String(list.length);
+  const el=document.getElementById(group.target);
+  if(!el)return;
+  if(!list.length){el.innerHTML='<div class="empty">'+group.empty+'</div>';return;}
+  el.innerHTML=list.map(x=>{
+   const id=x.id||x.request_id;
+   const coins=x.package_coins??x.coins??0;
+   const price=x.price_yer??x.package_price??x.price??0;
+   const wallet=x.payment_method||x.wallet_name||"غير محددة";
+   const payment=x.payment_number||"782563426";
+   const displayName=x.display_name||x.name||"مستخدم";
+   const username=x.handle||x.username||"غير متوفر";
+   const phone=x.phone||x.contact_phone||"لم يضف رقم هاتف";
+   const code=x.transaction_code||x.transfer_reference||"غير متوفر";
+   const date=x.created_at?new Date(x.created_at).toLocaleString("ar"):"";
+   const statusText={pending:"بانتظار المراجعة",approved:"معتمد",rejected:"مرفوض"}[group.status];
+   return `<div class="admin-request">
+    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(coins)} عملة</b><span class="status-chip">${statusText}</span></div>
+    <div class="tiny" style="margin-top:7px">
+     المستخدم: ${esc(displayName)} (@${esc(username)})<br>
+     رقم الهاتف: <b>${esc(phone)}</b><br>
+     المبلغ: ${esc(price)} ريال يمني<br>
+     المحفظة: ${esc(wallet)}<br>
+     رقم التحويل إليه: ${esc(payment)}<br>
+     كود العملية: <b>${esc(code)}</b><br>
+     رقم المحفظة أو الملاحظة: <b>${esc(x.payer_wallet_or_note||"—")}</b><br>
+     التاريخ: ${esc(date)}
+    </div>
+    ${x.receipt_url?'<a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="'+esc(x.receipt_url)+'" target="_blank" rel="noopener">عرض صورة الإيصال</a>':'<div class="tiny">لا توجد صورة إيصال مرفقة.</div>'}
+    ${group.status==="pending"?`<div class="actions">
+      <button class="btn success" onclick="reviewPurchase('${esc(id)}',true)">اعتماد وإضافة العملات</button>
+      <button class="btn danger" onclick="reviewPurchase('${esc(id)}',false)">رفض الطلب</button>
+     </div>`:""}
+   </div>`;
+  }).join("");
+ });
 }
-
 window.renderPurchaseRequests=renderPurchaseRequests;
 
 async function reviewPurchase(id,approve){
@@ -1354,33 +1348,63 @@ async function reviewPurchase(id,approve){
 
 window.reviewPurchase=reviewPurchase;
 
-/* عرض القسائم */
+/* عرض الأكواد الصالحة فقط مع عدّاد انتهاء تلقائي */
+let rewardCouponExpiryTimer=null;
+function couponExpiryTime(item){
+ const direct=item.expires_at||item.valid_until||item.expiry_at;
+ if(direct){
+  const parsed=Date.parse(direct);
+  if(Number.isFinite(parsed))return parsed;
+ }
+ const created=item.created_at||item.inserted_at;
+ if(created){
+  const createdMs=Date.parse(created);
+  const hours=Number(item.valid_hours)||48;
+  if(Number.isFinite(createdMs))return createdMs+hours*60*60*1000;
+ }
+ return NaN;
+}
+function formatCouponRemaining(ms){
+ const total=Math.max(0,Math.floor(ms/1000));
+ const hours=Math.floor(total/3600);
+ const minutes=Math.floor((total%3600)/60);
+ const seconds=total%60;
+ return [hours,minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
+}
 function renderRewardCoupons(items){
- const el=document.getElementById('rewardCouponsList');
+ const el=document.getElementById("rewardCouponsList");
  if(!el)return;
-
- if(!items||!items.length){
-  el.innerHTML='<div class="empty">لا توجد قسائم مسجلة.</div>';
+ const now=Date.now();
+ const active=(Array.isArray(items)?items:[]).map(item=>({...item,_expiry:couponExpiryTime(item)}))
+  .filter(item=>item.active!==false && !["expired","inactive","disabled"].includes(String(item.status||"").toLowerCase()) && Number.isFinite(item._expiry) && item._expiry>now)
+  .sort((a,b)=>a._expiry-b._expiry);
+ if(rewardCouponExpiryTimer)clearInterval(rewardCouponExpiryTimer);
+ if(!active.length){
+  el.innerHTML='<div class="empty">لا توجد أكواد صالحة للاستخدام حالياً.</div>';
   return;
  }
-
- el.innerHTML=items.map(x=>{
-  const code=x.code||x.coupon_code||x.redeem_code||'';
-  const coins=x.coins??x.reward_coins??x.amount??'';
-  const expiry=x.expires_at||x.valid_until||x.expiry_at||'';
-  const date=expiry?new Date(expiry).toLocaleString('ar'):'48 ساعة من الإنشاء';
-  return `<div class="history">
-   <span>
-    <b>${esc(code||'قسيمة')}</b>
-    <small class="tiny" style="display:block">
-     ${esc(coins)} عملة • الصلاحية: ${esc(date)}
-    </small>
-   </span>
-   <button class="btn secondary" onclick="copyText('${esc(code)}')">نسخ</button>
+ el.innerHTML=active.map(x=>{
+  const code=x.code||x.coupon_code||x.redeem_code||"";
+  const coins=x.coins??x.reward_coins??x.amount??"";
+  return `<div class="coupon-active-card" data-coupon-expiry="${x._expiry}">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <b>${esc(code||"كود مكافأة")}</b><span class="status-chip">صالح</span>
+   </div>
+   <small class="tiny" style="display:block;margin-top:5px">${esc(coins)} عملة • ينتهي خلال <b data-coupon-countdown>${formatCouponRemaining(x._expiry-now)}</b></small>
+   <button class="btn secondary" style="margin-top:8px" onclick="copyText('${esc(code)}')">نسخ الكود</button>
   </div>`;
- }).join('');
+ }).join("");
+ rewardCouponExpiryTimer=setInterval(()=>{
+  let expired=false;
+  el.querySelectorAll("[data-coupon-expiry]").forEach(card=>{
+   const remaining=Number(card.dataset.couponExpiry)-Date.now();
+   const label=card.querySelector("[data-coupon-countdown]");
+   if(remaining<=0){expired=true;return;}
+   if(label)label.textContent=formatCouponRemaining(remaining);
+  });
+  if(expired)renderRewardCoupons(items);
+ },1000);
 }
-
 window.renderRewardCoupons=renderRewardCoupons;
 
 async function copyText(value){
@@ -1441,7 +1465,8 @@ document.getElementById('refreshRewardCouponsBtn').addEventListener('click',asyn
 document.getElementById('createRewardCouponBtn').addEventListener('click',async()=>{
  try{
   const amount=Number(document.getElementById('couponCoins').value);
-  const result=await window.WB.createRewardCoupon(amount);
+  const validHours=Number(document.getElementById('couponValidHours').value);
+  const result=await window.WB.createRewardCoupon(amount,validHours);
   document.getElementById('createdCouponCode').value=result.code||'';
   toast('تم إنشاء القسيمة. انسخ الكود واحتفظ به.');
  }catch(e){
