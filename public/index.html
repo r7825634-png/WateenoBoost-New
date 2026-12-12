@@ -804,6 +804,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 <script>
 let filter='all',deferredPrompt=null,selectedReceiptFile=null;
 let dailyTimer=null,adminExtrasLoaded=false,rewardCouponExpiryTimer=null;
+let taskCycleKeys=[],taskCycleCurrent=null,taskCycleFilter='all';
 
 function toast(message){
  const el=document.getElementById('toast');
@@ -843,84 +844,40 @@ function render(){
   cloudActive?window.WB.getOwnedTasks().length:0;
 
  const sourceTasks=cloudActive?window.WB.getTasks():[];
- document.getElementById('taskCount').textContent=sourceTasks.length+' مهمة';
-
+ const completedTaskIds=new Set((cloudActive?window.WB.getMyCompletions():[])
+  .filter(x=>["pending","approved"].includes(x.status)).map(x=>x.task_id).filter(Boolean));
+ const tasks=sourceTasks.filter(t=>!completedTaskIds.has(t.id))
+  .filter(t=>filter==='all'||t.type===filter).sort((x,y)=>(y.created||0)-(x.created||0));
  const promo=window.WB?.getOwnerPromo?.();
  const myPromoCompletions=cloudActive?window.WB.getMyPromoCompletions():[];
- const promoDone=!!(promo&&myPromoCompletions.some(x=>x.promo_task_id===promo.id));
- const tasks=sourceTasks
-  .filter(t=>filter==='all'||t.type===filter)
-  .sort((a,b)=>(b.created||0)-(a.created||0));
-
- let taskMarkup=tasks.map(t=>{
-  const taskDescription=t.type==='follow'
-   ?'تابع الحساب @'+(t.targetHandle||t.owner||'')
-   :t.type==='like'
-    ?'نفّذ إعجاباً على المنشور المحدد'
-    :'اكتب تعليقاً على المنشور المحدد';
-
-  return `<article class="task">
-   ${t.type!=='follow'?`
-    <div class="task-cover">
-     ${t.image?`<img src="${esc(t.image)}" alt="صورة المهمة" onerror="this.style.display='none'">`
-      :`<div style="font-size:48px">${icon(t.type)}</div>`}
-     <div class="play">▶</div>
-     <span class="kind">${kind(t.type)}</span>
-    </div>`:''}
-   <div class="task-body">
-    <div class="owner">
-     <div class="avatar">
-      ${t.avatar?`<img src="${esc(t.avatar)}" alt="">`:t.type==='follow'?'👤':icon(t.type)}
-     </div>
-     <div>
-      <b>${esc(t.display||t.owner||'مستخدم')}</b>
-      <small>${t.owner?'@'+esc(t.owner):'طلب مستخدم'}</small>
-     </div>
-     <div class="reward">+${esc(t.reward)} 🪙</div>
-    </div>
-    <div class="task-desc">${esc(taskDescription)} • المتبقي ${esc(t.qty)}</div>
-    <div class="task-meta">
-     <span>${icon(t.type)} ${kind(t.type)}</span>
-     <span>🪙 ${esc(t.reward)} عملات للمهمة</span>
-     <span>طلب مستخدم</span>
-    </div>
-    <div class="actions">
-     <button class="btn secondary" onclick="openTask('${esc(t.id)}')">فتح الهدف</button>
-
-    </div>
-   </div>
-  </article>`;
- }).join('');
-
- if(promo&&promo.active&&!promoDone&&(filter==='all'||filter==='promo')){
-  taskMarkup=`<article class="task">
-   <div class="task-cover">
-    <div style="font-size:44px">⭐</div>
-    <span class="kind">مهمة ترويجية من مالك التطبيق</span>
-   </div>
-   <div class="task-body">
-    <div class="owner">
-     <div class="avatar">⭐</div>
-     <div>
-      <b>مهمة Wateeno Boost الترويجية</b>
-      <small>@${esc(promo.target_handle)}</small>
-     </div>
-     <div class="reward">+${esc(promo.reward)} 🪙</div>
-    </div>
-    <div class="task-desc">
-     ${promo.task_type==='follow'?'تابع الحساب المستهدف':
-      'نفّذ '+(promo.task_type==='like'?'إعجاباً':'تعليقاً')+' على المنشور المحدد'}
-    </div>
-    <div class="actions">
-     <button class="btn secondary" onclick="openPromoLink()">فتح الهدف</button>
-
-    </div>
-   </div>
-  </article>`+taskMarkup;
- }
-
- document.getElementById('taskList').innerHTML=
-  taskMarkup||'<div class="empty">لا توجد مهام متاحة حالياً.</div>';
+ const promoDone=!!(promo&&myPromoCompletions.some(x=>x.promo_task_id===promo.id&&["pending","approved"].includes(x.status)));
+ const availableItems=[];
+ if(promo&&promo.active&&!promoDone&&(filter==='all'||filter==='promo'))availableItems.push({cycleKey:"promo:"+promo.id,kind:"promo",data:promo});
+ tasks.forEach(t=>availableItems.push({cycleKey:"task:"+t.id,kind:"task",data:t}));
+ if(taskCycleFilter!==filter){taskCycleKeys=[];taskCycleCurrent=null;taskCycleFilter=filter;}
+ const availableKeys=availableItems.map(x=>x.cycleKey);
+ taskCycleKeys=taskCycleKeys.filter(k=>availableKeys.includes(k));
+ availableKeys.forEach(k=>{if(!taskCycleKeys.includes(k))taskCycleKeys.push(k);});
+ if(!taskCycleKeys.includes(taskCycleCurrent))taskCycleCurrent=taskCycleKeys[0]||null;
+ document.getElementById('taskCount').textContent=availableItems.length+' مهمة متاحة';
+ const currentItem=availableItems.find(x=>x.cycleKey===taskCycleCurrent);
+ let taskMarkup='';
+ if(currentItem&&currentItem.kind==="promo"){
+  const p=currentItem.data;
+  taskMarkup=`<article class="task"><div class="task-cover"><div style="font-size:44px">⭐</div><span class="kind">مهمة ترويجية من مالك التطبيق</span></div>
+   <div class="task-body"><div class="owner"><div class="avatar">⭐</div><div><b>مهمة Wateeno Boost الترويجية</b><small>@${esc(p.target_handle)}</small></div><div class="reward">+${esc(p.reward)} 🪙</div></div>
+   <div class="task-desc">${p.task_type==='follow'?'تابع الحساب المستهدف':'نفّذ '+(p.task_type==='like'?'إعجاباً':'تعليقاً')+' على المنشور المحدد'}</div>
+   <div class="actions"><button class="btn secondary" onclick="openPromoLink()">فتح الهدف</button><button class="btn secondary" onclick="skipCurrentTask()">تخطي ←</button></div></div></article>`;
+ }else if(currentItem){
+  const t=currentItem.data;
+  const taskDescription=t.type==='follow'?'تابع الحساب @'+(t.targetHandle||t.owner||''):t.type==='like'?'نفّذ إعجاباً على المنشور المحدد':'اكتب تعليقاً على المنشور المحدد';
+  taskMarkup=`<article class="task">${t.type!=='follow'?'<div class="task-cover">'+(t.image?'<img src="'+esc(t.image)+'" alt="صورة المهمة" onerror="this.style.display=\'none\'">':'<div style="font-size:48px">'+icon(t.type)+'</div>')+'<div class="play">▶</div><span class="kind">'+kind(t.type)+'</span></div>':''}
+   <div class="task-body"><div class="owner"><div class="avatar">${t.avatar?'<img src="'+esc(t.avatar)+'" alt="">':t.type==='follow'?'👤':icon(t.type)}</div>
+   <div><b>${esc(t.display||t.owner||'مستخدم')}</b><small>${t.owner?'@'+esc(t.owner):'طلب مستخدم'}</small></div><div class="reward">+${esc(t.reward)} 🪙</div></div>
+   <div class="task-desc">${esc(taskDescription)} • المتبقي ${esc(t.qty)}</div><div class="task-meta"><span>${icon(t.type)} ${kind(t.type)}</span><span>🪙 ${esc(t.reward)} عملات للمهمة</span><span>طلب مستخدم</span></div>
+   <div class="actions"><button class="btn secondary" onclick="openTask('${esc(t.id)}')">فتح الهدف</button><button class="btn secondary" onclick="skipCurrentTask()">تخطي ←</button></div></div></article>`;
+ }else taskMarkup='<div class="empty">لا توجد مهام متاحة حالياً.</div>';
+ document.getElementById('taskList').innerHTML=taskMarkup;
 
  const historyEl=document.getElementById('history');
  if(historyEl){
@@ -937,6 +894,12 @@ function render(){
  }
 }
 
+function skipCurrentTask(){
+ if(!taskCycleKeys.length)return;
+ const i=taskCycleKeys.indexOf(taskCycleCurrent);
+ taskCycleCurrent=taskCycleKeys[(i<0?0:i+1)%taskCycleKeys.length]||null;
+ render();
+}
 window.render=render;
 
 let taskReturnTimer=null,taskReturnBusy=false;
@@ -1038,6 +1001,7 @@ document.querySelectorAll('.filter').forEach(b=>{
   document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');
   filter=b.dataset.filter;
+  taskCycleKeys=[];taskCycleCurrent=null;taskCycleFilter=filter;
   render();
  };
 });
