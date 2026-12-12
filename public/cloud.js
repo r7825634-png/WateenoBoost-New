@@ -21,6 +21,8 @@ let phoneVerificationState = {
 // بيانات القسائم وطلبات الشحن
 let rewardCoupons = [];
 let purchaseRequests = [];
+let adminUsersCache = [];
+let adminUsersVisible = 30;
 let appAnnouncements = [];
 
 // أسماء دوال Supabase
@@ -290,19 +292,20 @@ function getPhoneVerificationStatus(){
 // القسائم الترويجية
 // ========================================
 
-async function createRewardCoupon(coins){
+async function createRewardCoupon(coins,validHours=48){
   if(!session?.user) throw new Error("سجّل الدخول أولاً");
   if(currentRole!=="admin") throw new Error("هذه الميزة للمالك أو المطور فقط");
-
   const amount=Number(coins);
-
+  const hours=Number(validHours);
   if(!Number.isSafeInteger(amount) || amount<1 || amount>1000000){
     throw new Error("أدخل عدد عملات صحيحاً بين 1 و1,000,000");
   }
-
+  if(![24,48].includes(hours)){
+    throw new Error("مدة الصلاحية يجب أن تكون 24 أو 48 ساعة");
+  }
   const {data,error}=await sb.rpc(RPC.createCoupon,{
     p_coins:amount,
-    p_valid_hours:48
+    p_valid_hours:hours
   });
 
   if(error) fail(error);
@@ -332,7 +335,7 @@ async function createRewardCoupon(coins){
     ...resultObject,
     code,
     coins:amount,
-    valid_hours:48
+    valid_hours:hours
   };
 }
 
@@ -839,90 +842,64 @@ function renderMyCompletions(){
 // لوحة الإدارة
 // ========================================
 
+function renderAdminUserList(){
+  const el=$("adminUsers");
+  if(!el)return;
+  const query=String($("adminUserSearch")?.value||"").trim().toLowerCase();
+  const filtered=adminUsersCache.filter(user=>{
+    const haystack=[user.display_name,user.handle,user.user_id,user.role].join(" ").toLowerCase();
+    return !query||haystack.includes(query);
+  });
+  const count=$("adminUsersCount");
+  if(count)count.textContent=filtered.length+" مستخدم";
+  const visible=filtered.slice(0,adminUsersVisible);
+  el.innerHTML=visible.length?visible.map(u=>`
+    <div class="history" style="align-items:flex-start;gap:10px">
+      <span><b>${safe(u.display_name||u.handle)}</b>
+        <small class="tiny" style="display:block">@${safe(u.handle)} • ${safe(u.role)} • الرصيد: ${u.balance} • المكتسب: ${u.earned}</small>
+      </span>
+      <button class="btn secondary" style="padding:7px 9px" onclick="window.WB.adminPrompt('${u.user_id}','${safe(u.handle)}')">تعديل الرصيد</button>
+    </div>
+  `).join(""):'<div class="empty">لا توجد حسابات مطابقة للبحث.</div>';
+  const more=$("adminUsersMore");
+  if(more){more.hidden=filtered.length<=adminUsersVisible;more.textContent="عرض المزيد ("+(filtered.length-adminUsersVisible)+")";}
+}
+
 async function renderAdmin(){
   const panel=$("adminPanel");
   const el=$("adminUsers");
-
-  if(!panel||!el) return;
-
+  if(!panel||!el)return;
   panel.hidden=currentRole!=="admin";
-
-  if(currentRole!=="admin") return;
-
+  if(currentRole!=="admin")return;
   el.textContent="جارٍ تحميل المستخدمين…";
-
   const {data,error}=await sb.rpc("admin_list_users");
-
-  if(error){
-    el.textContent="تعذر تحميل قائمة المستخدمين: "+error.message;
-    return;
-  }
-
-  if(!data?.length){
-    el.textContent="لا يوجد مستخدمون بعد.";
-  }else{
-    el.innerHTML=data.map(u=>`
-      <div class="history" style="align-items:flex-start;gap:10px">
-        <span>
-          <b>${safe(u.display_name||u.handle)}</b>
-          <small class="tiny" style="display:block">
-            @${safe(u.handle)} • ${safe(u.role)} •
-            الرصيد: ${u.balance} • المكتسب: ${u.earned}
-          </small>
-        </span>
-        <button class="btn secondary" style="padding:7px 9px"
-          onclick="window.WB.adminPrompt('${u.user_id}','${safe(u.handle)}')">
-          تعديل الرصيد
-        </button>
-      </div>
-    `).join("");
-  }
-
+  if(error){el.textContent="تعذر تحميل قائمة المستخدمين: "+error.message;return;}
+  adminUsersCache=data||[];
+  adminUsersVisible=30;
+  renderAdminUserList();
   const promoStatus=$("promoStatus");
-
   if(promoStatus){
     promoStatus.textContent=ownerPromo
-      ?(ownerPromo.active
-        ?`مفعّلة: ${ownerPromo.task_type} @${ownerPromo.target_handle} • ${ownerPromo.reward} عملات`
-        :`متوقفة: @${ownerPromo.target_handle}`)
+      ?(ownerPromo.active?`مفعّلة: ${ownerPromo.task_type} @${ownerPromo.target_handle} • ${ownerPromo.reward} عملات`:`متوقفة: @${ownerPromo.target_handle}`)
       :"لا توجد مهمة ترويجية نشطة.";
   }
-
-  const pt=$("promoType");
-  const ph=$("promoHandle");
-  const pu=$("promoUrl");
-  const pr=$("promoReward");
-  const pa=$("promoActive");
-
+  const pt=$("promoType"),ph=$("promoHandle"),pu=$("promoUrl"),pr=$("promoReward"),pa=$("promoActive");
   if(ownerPromo){
-    if(pt) pt.value=ownerPromo.task_type;
-    if(ph) ph.value=ownerPromo.target_handle;
-    if(pu) pu.value=ownerPromo.target_url||"";
-    if(pr) pr.value=ownerPromo.reward;
-    if(pa) pa.checked=ownerPromo.active;
+    if(pt)pt.value=ownerPromo.task_type;
+    if(ph)ph.value=ownerPromo.target_handle;
+    if(pu)pu.value=ownerPromo.target_url||"";
+    if(pr)pr.value=ownerPromo.reward;
+    if(pa)pa.checked=ownerPromo.active;
   }
-
   const promoReviewEl=$("promoReviews");
-
   if(promoReviewEl){
-    promoReviewEl.innerHTML=promoReviews.length
-      ?promoReviews.map(x=>`
-        <div class="history">
-          <span>
-            <b>@${safe(x.promo?.target_handle||"")}</b>
-            <small class="tiny" style="display:block">
-              ${safe(x.proof)}
-            </small>
-          </span>
-          <span>
-            <button class="btn success"
-              onclick="window.WB.reviewPromo('${x.id}',true)">اعتماد</button>
-            <button class="btn secondary"
-              onclick="window.WB.reviewPromo('${x.id}',false)">رفض</button>
-          </span>
-        </div>
-      `).join("")
-      :'<div class="tiny">لا توجد إنجازات ترويجية بانتظار المراجعة.</div>';
+    promoReviewEl.innerHTML=promoReviews.length?promoReviews.map(x=>`
+      <div class="history">
+        <span><b>@${safe(x.promo?.target_handle||"")}</b><small class="tiny" style="display:block">${safe(x.proof)}</small></span>
+        <span><button class="btn success" onclick="window.WB.reviewPromo('${x.id}',true)">اعتماد</button>
+        <button class="btn secondary" onclick="window.WB.reviewPromo('${x.id}',false)">رفض</button></span>
+      </div>
+    `).join(""):'<div class="tiny">لا توجد إنجازات ترويجية بانتظار المراجعة.</div>';
   }
 }
 
@@ -1590,8 +1567,20 @@ window.WB={
 // ========================================
 
 window.addEventListener("DOMContentLoaded",()=>{
-  $("adminRefresh")?.addEventListener("click",()=>{
-    renderAdmin().catch(e=>notify(e.message));
+  $("adminRefresh")?.addEventListener("click",async()=>{
+    try{
+      await renderAdmin();
+      await Promise.all([loadPurchaseRequests(),loadRewardCoupons()]);
+      notify("تم تحديث بيانات الإدارة");
+    }catch(e){notify(e.message);}
+  });
+  $("adminUserSearch")?.addEventListener("input",()=>{
+    adminUsersVisible=30;
+    renderAdminUserList();
+  });
+  $("adminUsersMore")?.addEventListener("click",()=>{
+    adminUsersVisible+=30;
+    renderAdminUserList();
   });
 
   // حفظ المهمة الترويجية
