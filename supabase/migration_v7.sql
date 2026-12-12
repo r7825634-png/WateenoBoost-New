@@ -169,7 +169,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path=public,pg_temp
-as $
+as $$
 declare
   v_uid uuid:=auth.uid();
   v_promo_id uuid;
