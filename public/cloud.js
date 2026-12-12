@@ -523,6 +523,7 @@ async function refresh(){
 
   const [
     taskRes,
+    ownedTaskRes,
     walletRes,
     txRes,
     reviewRes,
@@ -534,6 +535,11 @@ async function refresh(){
     promoMyCompletionRes
   ]=await Promise.all([
     sb.rpc("get_available_tasks"),
+
+    sb.from("tasks")
+      .select("*,owner:profiles!tasks_owner_id_fkey(handle,display_name,avatar_url)")
+      .eq("owner_id",uid)
+      .order("created_at",{ascending:false}),
 
     sb.from("wallets")
       .select("balance,earned")
@@ -583,7 +589,8 @@ async function refresh(){
   ]);
 
   for(const [label,result] of [
-    ["المهام",taskRes],
+    ["المهام المتاحة",taskRes],
+    ["طلباتك المنشورة",ownedTaskRes],
     ["المحفظة",walletRes],
     ["سجل العمليات",txRes],
     ["طلبات المراجعة",reviewRes],
@@ -602,7 +609,7 @@ async function refresh(){
   const visibleTasks=(taskRes.data||[]).map(mapTask);
 
   cloudTasks=visibleTasks.filter(t=>t.status==="open");
-  ownedTasks=visibleTasks.filter(t=>t.ownerId===uid);
+  ownedTasks=(ownedTaskRes.data||[]).map(mapTask);
 
   if(walletRes.data) currentWallet=walletRes.data;
 
