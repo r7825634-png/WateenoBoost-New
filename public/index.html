@@ -856,9 +856,16 @@ function render(){
  tasks.forEach(t=>availableItems.push({cycleKey:"task:"+t.id,kind:"task",data:t}));
  if(taskCycleFilter!==filter){taskCycleKeys=[];taskCycleCurrent=null;taskCycleFilter=filter;}
  const availableKeys=availableItems.map(x=>x.cycleKey);
+ const previousCurrentIndex=taskCycleKeys.indexOf(taskCycleCurrent);
+ const currentStillAvailable=availableKeys.includes(taskCycleCurrent);
  taskCycleKeys=taskCycleKeys.filter(k=>availableKeys.includes(k));
  availableKeys.forEach(k=>{if(!taskCycleKeys.includes(k))taskCycleKeys.push(k);});
- if(!taskCycleKeys.includes(taskCycleCurrent))taskCycleCurrent=taskCycleKeys[0]||null;
+ if(!currentStillAvailable&&taskCycleKeys.length){
+  const nextIndex=previousCurrentIndex<0?0:previousCurrentIndex%taskCycleKeys.length;
+  taskCycleCurrent=taskCycleKeys[nextIndex];
+ }else if(!taskCycleKeys.includes(taskCycleCurrent)){
+  taskCycleCurrent=taskCycleKeys[0]||null;
+ }
  document.getElementById('taskCount').textContent=availableItems.length+' مهمة متاحة';
  const currentItem=availableItems.find(x=>x.cycleKey===taskCycleCurrent);
  let taskMarkup='';
