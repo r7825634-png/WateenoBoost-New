@@ -397,7 +397,9 @@ function getPackages(){
 async function submitPurchaseRequest({
   coins,
   wallet,
-  transactionCode
+  transactionCode,
+  payerWalletOrNote="",
+  receiptFile=null
 }){
   if(!session?.user) throw new Error("سجّل الدخول أولاً");
   if(!currentProfilePhone) throw new Error("أضف رقم هاتفك الحقيقي واحفظه من قسم حسابي قبل شراء الباقة");
@@ -405,24 +407,54 @@ async function submitPurchaseRequest({
   if(!allowedWallets.includes(wallet)) throw new Error("اختر محفظة جيب أو محفظة جوالي");
   const code=String(transactionCode||"").trim();
   if(code.length<4 || code.length>200) throw new Error("أدخل رقم العملية أو كود التحويل الصحيح");
+  const note=String(payerWalletOrNote||"").trim();
+  if(note.length>300) throw new Error("الملاحظة لا تتجاوز 300 حرف");
+  if(receiptFile && (!/^image\/(jpeg|png|webp)$/.test(receiptFile.type)||receiptFile.size>5*1024*1024)){
+    throw new Error("صورة الإيصال يجب أن تكون JPG أو PNG أو WEBP وبحجم لا يتجاوز 5 ميغابايت");
+  }
   const {data:pack,error:packageError}=await sb.from("coin_packages")
     .select("id,coins,price_yer").eq("coins",Number(coins)).eq("active",true).maybeSingle();
   if(packageError) fail(packageError);
   if(!pack) throw new Error("الباقة المختارة غير متاحة حالياً");
-  const {data,error}=await sb.rpc("create_recharge_request",{
+  const {data:requestId,error}=await sb.rpc("create_recharge_request",{
     p_package_id:pack.id,
     p_payment_method:wallet,
-    p_transfer_reference:code
+    p_transfer_reference:code,
+    p_payer_wallet_or_note:note||null
   });
   if(error) fail(error);
-  notify("تم إرسال طلب شراء الباقة. سيظهر للمالك اسم المستخدم ورقم الهاتف بعد مراجعة التحويل.");
-  return data;
+  let receiptError=null;
+  if(receiptFile){
+    const ext=receiptFile.type==="image/jpeg"?"jpg":receiptFile.type.split("/")[1];
+    const path=session.user.id+"/"+requestId+"/"+crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await sb.storage.from("recharge-receipts").upload(path,receiptFile,{
+      upsert:false,contentType:receiptFile.type
+    });
+    if(uploadError) receiptError=uploadError.message;
+    else{
+      const {error:attachError}=await sb.rpc("attach_recharge_receipt",{
+        p_request_id:requestId,p_receipt_path:path
+      });
+      if(attachError){
+        receiptError=attachError.message;
+        await sb.storage.from("recharge-receipts").remove([path]);
+      }
+    }
+  }
+  notify(receiptError
+    ?"تم إنشاء طلب الشحن، لكن تعذر إرفاق الصورة. يمكنك إبلاغ الدعم."
+    :"تم إرسال طلب شراء الباقة للمراجعة.");
+  return {id:requestId,receiptError};
 }
 async function loadPurchaseRequests(){
   if(!session?.user || currentRole!=="admin"){purchaseRequests=[];return purchaseRequests;}
   const {data,error}=await sb.rpc("admin_list_recharge_requests");
   if(error) fail(error);
-  purchaseRequests=data||[];
+  purchaseRequests=await Promise.all((data||[]).map(async item=>{
+    if(!item.receipt_path)return item;
+    const {data:signed,error:signedError}=await sb.storage.from("recharge-receipts").createSignedUrl(item.receipt_path,3600);
+    return {...item,receipt_url:signedError?null:signed?.signedUrl||null};
+  }));
   if(typeof window.renderPurchaseRequests==="function") window.renderPurchaseRequests(purchaseRequests);
   return purchaseRequests;
 }
@@ -500,9 +532,7 @@ async function refresh(){
     promoRes,
     promoReviewRes
   ]=await Promise.all([
-    sb.from("tasks")
-      .select("*,owner:profiles!tasks_owner_id_fkey(handle,display_name,avatar_url)")
-      .order("created_at",{ascending:false}),
+    sb.rpc("get_available_tasks"),
 
     sb.from("wallets")
       .select("balance,earned")
@@ -1309,22 +1339,14 @@ async function createTask({type,owner,url,image,qty,reward}){
   return data;
 }
 
-async function claimTask(taskId,proofNote){
+async function claimTask(taskId,returnNote="عاد المستخدم من رابط المهمة"){
   if(!session) throw new Error("سجّل الدخول أولاً");
-
-  if(!proofNote || !proofNote.trim()){
-    throw new Error("وصف الإنجاز أو رابط الإثبات مطلوب");
-  }
-
-  const {data,error}=await sb.rpc("claim_task_with_proof",{
+  const {data,error}=await sb.rpc("claim_task_auto_reward",{
     p_task_id:taskId,
-    p_proof_note:proofNote.trim()
+    p_return_note:returnNote
   });
-
   if(error) fail(error);
-
   await refresh();
-
   return data;
 }
 
@@ -1391,14 +1413,12 @@ async function deleteOwnerPromo(){
   await refresh();
 }
 
-async function claimPromo(id,proof){
-  const {error}=await sb.rpc("claim_owner_promo_with_proof",{
+async function claimPromo(id,returnNote="عاد المستخدم من رابط المهمة الترويجية"){
+  const {error}=await sb.rpc("claim_owner_promo_auto_reward",{
     p_promo_task_id:id,
-    p_proof:proof
+    p_return_note:returnNote
   });
-
   if(error) fail(error);
-
   await refresh();
 }
 
