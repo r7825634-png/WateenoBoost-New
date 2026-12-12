@@ -176,6 +176,21 @@ main{padding:15px 14px}
 }
 .modalbox h3{margin-top:0}
 .modalbox p{font-size:13px;line-height:1.7;color:#d1c9e4}
+.purchase-modal{z-index:60;padding:0;align-items:stretch}
+.purchase-modalbox{width:100%;height:100%;max-height:100dvh;overflow-y:auto;border:0;border-radius:0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.purchase-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.purchase-modal-head h3{margin:4px 0 0}
+.purchase-close{width:42px;height:42px;padding:0;font-size:18px;flex:none}
+.purchase-summary{margin:8px 0 16px}
+.purchase-summary strong{font-size:22px}
+.payment-number-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;background:#302047;border:1px solid #5c3a81;border-radius:13px;margin:8px 0 14px}
+.payment-number-card strong{display:block;font-size:23px;letter-spacing:1px;color:#e9b5ff;margin-top:4px;direction:ltr}
+.payment-number-card .btn{white-space:nowrap}
+body.modal-open{overflow:hidden}
+@media(min-width:650px){
+ .purchase-modal{align-items:center;padding:22px}
+ .purchase-modalbox{width:min(480px,100%);height:auto;max-height:90vh;border:1px solid var(--line);border-radius:20px;padding:20px}
+}
 .authwall{
  position:fixed;inset:0;z-index:50;background:#100e1b;
  display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto
@@ -441,54 +456,44 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   </div>
   <input type="hidden" id="selectedPackageCoins" value="250">
 
-  <div class="pricebox">
-   <small>رقم التحويل المطلوب</small><br>
-   <strong>782563426</strong><br>
-   <small>ريال يمني حسب الباقة المختارة</small>
-  </div>
+ </div></details>
 
-  <div class="field">
-   <label>وسيلة الدفع</label>
-   <select id="paymentWallet">
-    <option value="جيب">محفظة جيب</option>
-    <option value="جوالي">محفظة جوالي</option>
-   </select>
-  </div>
-
-  <div class="field">
-   <label>رقم العملية أو كود التحويل</label>
-   <input id="transactionCode" placeholder="أدخل رقم العملية بعد التحويل">
-  </div>
-  <div class="field">
-   <label>إضافة رقم المحفظة المستخدمة للدفع أو ملاحظة (اختياري)</label>
-   <input id="payerWalletOrNote" maxlength="300" placeholder="رقم المحفظة التي دفعت منها أو ملاحظة">
-  </div>
-  <div class="field">
-   <label>إرفاق صورة إيصال التحويل (اختياري)</label>
-   <div class="actions">
-    <button type="button" class="btn secondary" id="takeReceiptPhotoBtn">📷 التقاط صورة</button>
-    <button type="button" class="btn secondary" id="chooseReceiptPhotoBtn">🖼️ اختيار صورة</button>
+ <div class="modal purchase-modal" id="purchaseModal" role="dialog" aria-modal="true" aria-labelledby="purchaseModalTitle">
+  <div class="modalbox purchase-modalbox">
+   <div class="purchase-modal-head">
+    <div><small class="tiny">إتمام شراء الباقة</small><h3 id="purchaseModalTitle">تفاصيل الدفع</h3></div>
+    <button type="button" class="btn secondary purchase-close" id="closePurchaseModalBtn" aria-label="إغلاق">✕</button>
    </div>
-   <input id="receiptCameraInput" type="file" accept="image/*" capture="environment" hidden>
-   <input id="receiptGalleryInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-   <div id="receiptPreviewWrap" hidden style="margin-top:10px">
-    <img id="receiptPreview" alt="معاينة إيصال التحويل" style="display:block;width:100%;max-height:220px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#100e1b">
-    <button type="button" class="btn danger" id="removeReceiptPhotoBtn" style="width:100%;margin-top:8px">حذف الصورة</button>
+   <div class="pricebox purchase-summary">
+    <strong><span id="modalPackageCoins">250</span> عملة</strong>
+    <div><b id="modalPackagePrice">150</b> ريال يمني</div>
    </div>
-   <small class="tiny">JPG أو PNG أو WEBP، بحد أقصى 5 ميغابايت. الصورة خاصة ولا يراها إلا المالك.</small>
+   <div class="field"><label>وسيلة الدفع</label><select id="paymentWallet"><option value="جيب">محفظة جيب</option><option value="جوالي">محفظة جوالي</option></select></div>
+   <div class="payment-number-card">
+    <div><small class="tiny">حوّل المبلغ إلى رقم المحفظة التالي</small><strong id="paymentNumber">782563426</strong></div>
+    <button type="button" class="btn secondary" id="copyPaymentNumberBtn">نسخ الرقم</button>
+   </div>
+   <div class="field"><label>رقم العملية أو كود التحويل</label><input id="transactionCode" placeholder="أدخل رقم العملية بعد التحويل"></div>
+   <div class="field"><label>رقم المحفظة التي دفعت منها أو ملاحظة (اختياري)</label><input id="payerWalletOrNote" maxlength="300" placeholder="رقم المحفظة أو ملاحظة"></div>
+   <div class="field">
+    <label>إرفاق صورة إيصال التحويل (اختياري)</label>
+    <div class="actions">
+     <button type="button" class="btn secondary" id="takeReceiptPhotoBtn">📷 التقاط صورة</button>
+     <button type="button" class="btn secondary" id="chooseReceiptPhotoBtn">🖼️ اختيار صورة</button>
+    </div>
+    <input id="receiptCameraInput" type="file" accept="image/*" capture="environment" hidden>
+    <input id="receiptGalleryInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <div id="receiptPreviewWrap" hidden style="margin-top:10px">
+     <img id="receiptPreview" alt="معاينة إيصال التحويل" style="display:block;width:100%;max-height:180px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#100e1b">
+     <button type="button" class="btn danger" id="removeReceiptPhotoBtn" style="width:100%;margin-top:8px">حذف الصورة</button>
+    </div>
+    <small class="tiny">JPG أو PNG أو WEBP، بحد أقصى 5 ميغابايت. الصورة خاصة ولا يراها إلا المالك.</small>
+   </div>
+   <div class="notice">تأكد من حفظ رقم هاتفك الحقيقي في قسم «حسابي» قبل إرسال الطلب؛ سيظهر للمالك للتواصل معك عند الحاجة.</div>
+   <button class="btn" id="submitPurchaseBtn" style="width:100%">إرسال طلب الشحن للمراجعة</button>
+   <p class="tiny">لن تُضاف العملات إلا بعد مراجعة الإدارة واعتماد عملية الدفع.</p>
   </div>
-
-  <div class="notice">
-   تنبيه: احفظ رقم هاتفك الحقيقي من قسم «حسابي» قبل إرسال طلب شراء الباقة؛ سيظهر الرقم للمالك لمراجعة عملية الدفع والتواصل معك عند الحاجة.
-  </div>
-
-  <button class="btn" id="submitPurchaseBtn" style="width:100%">
-   إرسال طلب الشحن للمراجعة
-  </button>
-
-  <p class="tiny">
-   إرسال الطلب لا يعني اعتماد الدفع. سيظهر الرصيد بعد مراجعة الإدارة واعتماد العملية.
-  </p></div></details>
+ </div>
 
  <details class="panel collapsible-panel"><summary>📜 سجل العمليات</summary><div class="collapsible-content">
   <div id="history"></div></div></details>
@@ -1262,11 +1267,33 @@ const packagePrices={
 function updatePackagePrice(){
  const coins=Number(document.getElementById('selectedPackageCoins').value);
  const price=packagePrices[coins];
- const box=document.querySelector('#walletPage .pricebox strong');
- if(box)box.textContent='782563426';
- const small=document.querySelector('#walletPage .pricebox small:last-child');
- if(small)small.textContent=`قيمة الباقة: ${price} ريال يمني`;
+ const coinsEl=document.getElementById('modalPackageCoins');
+ const priceEl=document.getElementById('modalPackagePrice');
+ if(coinsEl)coinsEl.textContent=coins.toLocaleString('en-US');
+ if(priceEl)priceEl.textContent=Number(price).toLocaleString('en-US');
 }
+function openPurchaseModal(){
+ const modal=document.getElementById('purchaseModal');
+ if(!modal)return;
+ updatePackagePrice();
+ modal.classList.add('show');
+ document.body.classList.add('modal-open');
+ document.getElementById('closePurchaseModalBtn')?.focus();
+}
+function closePurchaseModal(){
+ const modal=document.getElementById('purchaseModal');
+ if(!modal)return;
+ modal.classList.remove('show');
+ document.body.classList.remove('modal-open');
+}
+document.getElementById('closePurchaseModalBtn').addEventListener('click',closePurchaseModal);
+document.getElementById('purchaseModal').addEventListener('click',event=>{
+ if(event.target.id==='purchaseModal')closePurchaseModal();
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape')closePurchaseModal();
+});
+document.getElementById('copyPaymentNumberBtn').addEventListener('click',()=>copyText('782563426'));
 
 document.getElementById('packageList').addEventListener('click',function(event){
  const button=event.target.closest('[data-coins]');
@@ -1278,6 +1305,7 @@ document.getElementById('packageList').addEventListener('click',function(event){
   item.setAttribute('aria-pressed',selected?'true':'false');
  });
  updatePackagePrice();
+ openPurchaseModal();
 });
 
 /* عرض طلبات الشحن في لوحات منفصلة حسب الحالة */
@@ -1525,6 +1553,7 @@ document.getElementById('submitPurchaseBtn').addEventListener('click',async()=>{
   document.getElementById('payerWalletOrNote').value='';
   selectedReceiptFile=null;document.getElementById('removeReceiptPhotoBtn').click();
   toast(result?.receiptError?'تم إرسال الطلب دون إرفاق الصورة بسبب تعذر رفعها.':'تم إرسال طلب الشحن. انتظر مراجعة الإدارة.');
+  closePurchaseModal();
  }catch(e){toast(e.message||'تعذر إرسال طلب الشحن');}
  finally{btn.disabled=false;btn.textContent='إرسال طلب الشحن للمراجعة';}
 });
