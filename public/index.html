@@ -832,6 +832,8 @@ function render(){
  document.getElementById('taskCount').textContent=sourceTasks.length+' مهمة';
 
  const promo=window.WB?.getOwnerPromo?.();
+ const myPromoCompletions=cloudActive?window.WB.getMyPromoCompletions():[];
+ const promoDone=!!(promo&&myPromoCompletions.some(x=>x.promo_task_id===promo.id));
  const tasks=sourceTasks
   .filter(t=>filter==='all'||t.type===filter)
   .sort((a,b)=>(b.created||0)-(a.created||0));
@@ -876,7 +878,7 @@ function render(){
   </article>`;
  }).join('');
 
- if(promo&&promo.active&&(filter==='all'||filter==='promo')){
+ if(promo&&promo.active&&!promoDone&&(filter==='all'||filter==='promo')){
   taskMarkup=`<article class="task">
    <div class="task-cover">
     <div style="font-size:44px">⭐</div>
