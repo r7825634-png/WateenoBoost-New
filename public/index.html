@@ -220,6 +220,28 @@ main{padding:15px 14px}
 hr{border:0;border-top:1px solid var(--line);margin:15px 0}
 details{margin-top:9px}
 summary{cursor:pointer;font-size:12px;color:#e4d8ff}
+.admin-group{margin:10px 0;background:#211d38;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.admin-group>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;color:#f4edff;font-size:13px;font-weight:750}
+.admin-group>summary::-webkit-details-marker{display:none}
+.admin-group>summary::after{content:"⌄";font-size:17px;color:var(--muted);transition:transform .15s}
+.admin-group[open]>summary::after{transform:rotate(180deg)}
+.admin-group-body{padding:12px;border-top:1px solid var(--line)}
+.admin-scroll-list{max-height:390px;overflow-y:auto;overscroll-behavior:contain;padding-inline:2px}
+.admin-search{width:100%;background:#100e1b;border:1px solid var(--line);border-radius:11px;color:white;padding:11px;margin:8px 0}
+.admin-count{font-size:11px;color:var(--muted)}
+.admin-more{width:100%;margin-top:9px}
+.collapsible-panel{display:block}
+.collapsible-panel>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 8px;font-size:14px;font-weight:750;color:var(--ink)}
+.collapsible-panel>summary::-webkit-details-marker{display:none}
+.collapsible-panel>summary::after{content:"⌄";color:var(--muted);font-size:18px}
+.collapsible-panel[open]>summary::after{transform:rotate(180deg)}
+.collapsible-content{padding-top:8px}
+.purchase-group{margin:10px 0;background:#19162b;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.purchase-group>summary{padding:11px;display:flex;justify-content:space-between;align-items:center;list-style:none}
+.purchase-group>summary::-webkit-details-marker{display:none}
+.purchase-group-body{padding:9px;border-top:1px solid var(--line)}
+.coupon-active-card{padding:11px 0;border-bottom:1px solid var(--line)}
+.coupon-active-card:last-child{border-bottom:0}
 @media(min-width:650px){
  main{padding:22px}
  .task-cover{height:155px}
@@ -551,148 +573,110 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  <!-- لوحة الإدارة -->
  <div class="panel" id="adminPanel" hidden>
   <h3>🛡️ لوحة المالك والإدارة</h3>
-  <p class="tiny">
-   أدوات الإدارة تظهر للحساب المصرح له فقط، وتُحمى الصلاحيات من قاعدة البيانات.
-  </p>
-
-  <button class="btn secondary" id="adminRefresh" style="width:100%;margin-bottom:10px">
-   تحديث بيانات الإدارة
-  </button>
-
-  <div id="adminUsers" class="tiny"></div>
-  <hr>
-  <h3>📢 إرسال إشعار لجميع المستخدمين</h3>
-  <p class="tiny">أرسل إعلاناً عن قسيمة أو عرض أو تحديث. سيظهر للمستخدمين داخل التطبيق. يمكن إضافة رابط قناة Telegram أو صفحة العرض.</p>
-  <div class="field"><label>عنوان الإشعار</label><input id="announcementTitle" maxlength="100" placeholder="مثال: قسيمة جديدة متاحة الآن"></div>
-  <div class="field"><label>نص الإشعار</label><textarea id="announcementBody" maxlength="1000" placeholder="اكتب تفاصيل الإعلان للمستخدمين"></textarea></div>
-  <div class="field"><label>رابط اختياري (Telegram أو صفحة داخلية/خارجية)</label><input id="announcementUrl" type="url" placeholder="https://t.me/..."></div>
-  <button class="btn" id="sendAnnouncementBtn" style="width:100%">إرسال الإشعار للجميع</button>
-  <div id="announcementAdminStatus" class="tiny" style="margin-top:8px"></div>
-
-
-  <hr>
-
-  <h3>💳 طلبات شراء العملات</h3>
-  <p class="tiny">راجع التحويلات ثم اعتمد الطلب أو ارفضه. لن تُضاف العملات قبل الاعتماد.</p>
-  <button class="btn secondary" id="refreshPurchaseRequestsBtn" style="width:100%">
-   تحديث طلبات الشحن
-  </button>
-  <div id="purchaseRequests" style="margin-top:10px">
-   <div class="tiny">اضغط تحديث طلبات الشحن لعرض الطلبات.</div>
-  </div>
-
-  <hr>
-
-  <h3>🎟️ إنشاء قسيمة مكافأة</h3>
-  <div class="field">
-   <label>عدد العملات في القسيمة</label>
-   <input id="couponCoins" type="number" min="1" max="1000000" value="100">
-  </div>
-
-  <button class="btn" id="createRewardCouponBtn" style="width:100%">
-   إنشاء قسيمة صالحة لمدة 48 ساعة
-  </button>
-
-  <div class="field" style="margin-top:12px">
-   <label>كود القسيمة المنشأة</label>
-   <div class="copy-row">
-    <input id="createdCouponCode" readonly placeholder="سيظهر الكود هنا">
-    <button class="btn secondary" id="copyRewardCouponBtn">نسخ</button>
+  <p class="tiny">أدوات الإدارة تظهر للحساب المصرح له فقط، وتُحمى الصلاحيات من قاعدة البيانات.</p>
+  <details class="admin-group" open>
+   <summary>👥 إدارة المستخدمين <span class="admin-count" id="adminUsersCount">0 مستخدم</span></summary>
+   <div class="admin-group-body">
+    <button class="btn secondary" id="adminRefresh" style="width:100%">تحديث بيانات الإدارة</button>
+    <input class="admin-search" id="adminUserSearch" type="search" placeholder="ابحث بالاسم أو اسم المستخدم أو المعرّف">
+    <div id="adminUsers" class="tiny admin-scroll-list"></div>
+    <button class="btn secondary admin-more" id="adminUsersMore" type="button" hidden>عرض المزيد من المستخدمين</button>
    </div>
-  </div>
-
-  <button class="btn secondary" id="refreshRewardCouponsBtn" style="width:100%">
-   تحديث قائمة القسائم
-  </button>
-
-  <div id="rewardCouponsList" style="margin-top:10px">
-   <div class="tiny">لا توجد قائمة محمّلة حالياً.</div>
-  </div>
-
-  <hr>
-
-  <h3>⭐ المهمة الترويجية الخاصة بالمالك</h3>
-
-  <div class="field">
-   <label>نوع المهمة</label>
-   <select id="promoType">
-    <option value="follow">متابعة حساب</option>
-    <option value="like">إعجاب بمنشور</option>
-    <option value="comment">تعليق على منشور</option>
-   </select>
-  </div>
-
-  <div class="field">
-   <label>اسم حساب ووتينو المستهدف</label>
-   <input id="promoHandle" placeholder="username">
-  </div>
-
-  <div class="field" id="promoUrlField">
-   <label>رابط المنشور للإعجاب أو التعليق</label>
-   <input id="promoUrl" type="url" placeholder="https://">
-  </div>
-
-  <div class="field">
-   <label>مكافأة المنفذ</label>
-   <input id="promoReward" type="number" value="10" min="1" max="100" readonly>
-  </div>
-
-  <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-   <input id="promoActive" type="checkbox">
-   تفعيل المهمة وإظهارها للمستخدمين
-  </label>
-
-  <div class="actions">
-   <button class="btn" id="savePromo">حفظ المهمة</button>
-   <button class="btn secondary" id="pausePromo">إيقاف المهمة</button>
-   <button class="btn secondary" id="deletePromo">حذف المهمة</button>
-  </div>
-
-  <div id="promoStatus" class="tiny" style="margin-top:10px">
-   لا توجد مهمة ترويجية نشطة.
-  </div>
+  </details>
+  <details class="admin-group">
+   <summary>📢 إرسال الإعلانات للمستخدمين</summary>
+   <div class="admin-group-body">
+    <p class="tiny">أرسل إعلاناً عن قسيمة أو عرض أو تحديث. سيظهر للمستخدمين داخل التطبيق، ويمكن إضافة رابط قناة Telegram أو صفحة العرض.</p>
+    <div class="field"><label>عنوان الإشعار</label><input id="announcementTitle" maxlength="100" placeholder="مثال: قسيمة جديدة متاحة الآن"></div>
+    <div class="field"><label>نص الإشعار</label><textarea id="announcementBody" maxlength="1000" placeholder="اكتب تفاصيل الإعلان للمستخدمين"></textarea></div>
+    <div class="field"><label>رابط اختياري (Telegram أو صفحة داخلية/خارجية)</label><input id="announcementUrl" type="url" placeholder="https://t.me/..."></div>
+    <button class="btn" id="sendAnnouncementBtn" style="width:100%">إرسال الإشعار للجميع</button>
+    <div id="announcementAdminStatus" class="tiny" style="margin-top:8px"></div>
+   </div>
+  </details>
+  <details class="admin-group">
+   <summary>💳 طلبات شراء العملات</summary>
+   <div class="admin-group-body">
+    <p class="tiny">راجع التحويلات ثم اعتمد الطلب أو ارفضه. لن تُضاف العملات قبل الاعتماد.</p>
+    <button class="btn secondary" id="refreshPurchaseRequestsBtn" style="width:100%">تحديث طلبات الشحن</button>
+    <div id="purchaseRequests" style="margin-top:10px">
+     <details class="purchase-group" open>
+      <summary>🕒 الطلبات الجديدة <span class="admin-count" id="purchasePendingCount">0</span></summary>
+      <div class="purchase-group-body admin-scroll-list" id="purchaseRequestsPending"><div class="tiny">اضغط تحديث طلبات الشحن لعرض الطلبات.</div></div>
+     </details>
+     <details class="purchase-group">
+      <summary>✅ الطلبات المقبولة <span class="admin-count" id="purchaseApprovedCount">0</span></summary>
+      <div class="purchase-group-body admin-scroll-list" id="purchaseRequestsApproved"></div>
+     </details>
+     <details class="purchase-group">
+      <summary>❌ الطلبات المرفوضة <span class="admin-count" id="purchaseRejectedCount">0</span></summary>
+      <div class="purchase-group-body admin-scroll-list" id="purchaseRequestsRejected"></div>
+     </details>
+    </div>
+   </div>
+  </details>
+  <details class="admin-group">
+   <summary>🎟️ أكواد المكافآت الصالحة</summary>
+   <div class="admin-group-body">
+    <div class="field"><label>عدد العملات في الكود</label><input id="couponCoins" type="number" min="1" max="1000000" value="100"></div>
+    <div class="field">
+     <label>مدة صلاحية الكود</label>
+     <select id="couponValidHours"><option value="24">24 ساعة</option><option value="48" selected>48 ساعة</option></select>
+    </div>
+    <button class="btn" id="createRewardCouponBtn" style="width:100%">إنشاء كود المكافأة</button>
+    <div class="field" style="margin-top:12px">
+     <label>الكود المنشأ</label>
+     <div class="copy-row"><input id="createdCouponCode" readonly placeholder="سيظهر الكود هنا"><button class="btn secondary" id="copyRewardCouponBtn">نسخ</button></div>
+    </div>
+    <button class="btn secondary" id="refreshRewardCouponsBtn" style="width:100%">تحديث الأكواد الصالحة</button>
+    <div id="rewardCouponsList" class="admin-scroll-list" style="margin-top:10px"><div class="tiny">اضغط تحديث الأكواد لعرض الأكواد الصالحة.</div></div>
+    <p class="tiny">تختفي الأكواد من هذه القائمة عند انتهاء صلاحيتها، مع الاحتفاظ بسجلاتها في قاعدة البيانات.</p>
+   </div>
+  </details>
+  <details class="admin-group">
+   <summary>⭐ المهمة الترويجية الخاصة بالمالك</summary>
+   <div class="admin-group-body">
+    <div class="field">
+     <label>نوع المهمة</label>
+     <select id="promoType"><option value="follow">متابعة حساب</option><option value="like">إعجاب بمنشور</option><option value="comment">تعليق على منشور</option></select>
+    </div>
+    <div class="field"><label>اسم حساب ووتينو المستهدف</label><input id="promoHandle" placeholder="username"></div>
+    <div class="field" id="promoUrlField"><label>رابط المنشور للإعجاب أو التعليق</label><input id="promoUrl" type="url" placeholder="https://"></div>
+    <div class="field"><label>مكافأة المنفذ</label><input id="promoReward" type="number" value="10" min="1" max="100" readonly></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="promoActive" type="checkbox"> تفعيل المهمة وإظهارها للمستخدمين</label>
+    <div class="actions"><button class="btn" id="savePromo">حفظ المهمة</button><button class="btn secondary" id="pausePromo">إيقاف المهمة</button><button class="btn secondary" id="deletePromo">حذف المهمة</button></div>
+    <div id="promoStatus" class="tiny" style="margin-top:10px">لا توجد مهمة ترويجية نشطة.</div>
+   </div>
+  </details>
  </div>
 
- <div class="panel">
-  <h3>⭐ مراجعة المهمة الترويجية</h3>
-  <div id="promoReviews" class="tiny">لا توجد إنجازات ترويجية معلقة.</div>
- </div>
+ <details class="panel collapsible-panel"><summary>⭐ مراجعة المهمة الترويجية</summary><div class="collapsible-content">
+  <div id="promoReviews" class="tiny">لا توجد إنجازات ترويجية معلقة.</div></div></details>
 
- <div class="panel">
-  <h3>🧾 مراجعة إنجازات طلباتي</h3>
-  <div id="pendingReviews" class="tiny">سجّل الدخول لعرض طلبات اعتماد المهام.</div>
- </div>
+ <details class="panel collapsible-panel"><summary>🧾 مراجعة إنجازات طلباتي</summary><div class="collapsible-content">
+  <div id="pendingReviews" class="tiny">سجّل الدخول لعرض طلبات اعتماد المهام.</div></div></details>
 
- <div class="panel">
-  <h3>📦 طلباتي المنشورة</h3>
-  <div id="myCloudOrders" class="tiny">سجّل الدخول لعرض طلباتك.</div>
- </div>
+ <details class="panel collapsible-panel"><summary>📦 طلباتي المنشورة</summary><div class="collapsible-content">
+  <div id="myCloudOrders" class="tiny">سجّل الدخول لعرض طلباتك.</div></div></details>
 
- <div class="panel">
-  <h3>📝 سجل إنجازاتي</h3>
-  <div id="myCompletions" class="tiny">سجّل الدخول لعرض إنجازاتك.</div>
- </div>
+ <details class="panel collapsible-panel"><summary>📝 سجل إنجازاتي</summary><div class="collapsible-content">
+  <div id="myCompletions" class="tiny">سجّل الدخول لعرض إنجازاتك.</div></div></details>
 
- <div class="panel">
-  <h3>إعدادات التطبيق</h3>
+ <details class="panel collapsible-panel"><summary>⚙️ إعدادات التطبيق</summary><div class="collapsible-content">
   <button class="btn secondary" style="width:100%" id="installBtn" hidden>
    📲 تثبيت التطبيق
   </button>
   <button class="btn" style="width:100%;margin-top:9px" id="updateAppBtn" hidden>🔄 تحديث التطبيق</button>
-  <p class="tiny" id="updateAppHint" hidden>قم بتحديث التطبيق واكتشف المزايا الجديدة</p>
- </div>
+  <p class="tiny" id="updateAppHint" hidden>قم بتحديث التطبيق واكتشف المزايا الجديدة</p></div></details>
 
- <div class="panel">
-  <h3>🤝 قناة المجتمع</h3>
+ <details class="panel collapsible-panel"><summary>🤝 قناة المجتمع</summary><div class="collapsible-content">
   <p class="tiny">تابع قناة تمويل للحصول على التحديثات والإعلانات.</p>
   <a class="btn secondary" style="display:block;text-align:center;text-decoration:none"
    href="https://t.me/mrremy_782563426" target="_blank" rel="noopener">
    فتح قناة تيليجرام
-  </a>
- </div>
+  </a></div></details>
 
- <div class="panel">
-  <h3>🆘 الدعم والمساعدة</h3>
+ <details class="panel collapsible-panel"><summary>🆘 الدعم والمساعدة</summary><div class="collapsible-content">
   <p class="tiny">للاستفسارات أو الإبلاغ عن مشكلة، تواصل مع فريق التطبيق.</p>
   <div class="actions">
    <a class="btn" style="display:block;text-align:center;text-decoration:none"
@@ -705,11 +689,9 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   <a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:9px"
    href="https://t.me/Mrremy_hacker_bot" target="_blank" rel="noopener">
    بوت الدعم عبر تيليجرام
-  </a>
- </div>
+  </a></div></details>
 
- <div class="panel">
-  <h3>📄 معلومات التطبيق</h3>
+ <details class="panel collapsible-panel"><summary>📄 معلومات التطبيق</summary><div class="collapsible-content">
   <p class="tiny">
    Wateeno Boost • إصدار 0.4.0<br>
    منصة مستقلة لإدارة الطلبات والمهام والمكافآت،
@@ -736,8 +718,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
     يمكن إلغاء الطلب المفتوح وفق قواعد النظام.
     طلب شراء العملات لا يُعتمد إلا بعد مراجعة التحويل.
    </p>
-  </details>
- </div>
+  </details></div></details>
 </section>
 
 
