@@ -286,6 +286,12 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 .order-type-card small{font-size:11px;opacity:.75}
 .order-type-icon{font-size:27px;line-height:1.2}
 .order-form-heading{font-weight:700;margin:8px 0 14px;font-size:15px}
+.order-switch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.order-switch-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:10px 8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--muted);font:inherit;cursor:pointer}
+.order-switch-btn span{font-size:19px}
+.order-switch-btn b{font-size:13px}
+.order-switch-btn.active{background:#38265c;border-color:#9b7cff;color:#fff;box-shadow:0 0 0 1px #9b7cff inset}
+.order-view-content[hidden]{display:none!important}
 @media(max-width:360px){.order-type-grid{gap:6px}.order-type-card{min-height:100px;padding:10px 3px}.order-type-card strong{font-size:12px}.order-type-card small{font-size:10px}}
 </style>
 </head>
@@ -385,10 +391,17 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  <div id="taskList"></div>
 </section>
 
-<!-- إنشاء طلب -->
+<!-- الطلبات -->
 <section id="orderPage" class="page">
- <div class="section-head"><h2>➕ إنشاء طلب جديد</h2></div>
-
+ <div class="order-switch" role="tablist" aria-label="أقسام الطلبات">
+  <button type="button" class="order-switch-btn active" id="showCreateOrderBtn" data-order-view="create" role="tab" aria-selected="true">
+   <span>➕</span><b>إنشاء طلب جديد</b>
+  </button>
+  <button type="button" class="order-switch-btn" id="showMyOrdersBtn" data-order-view="mine" role="tab" aria-selected="false">
+   <span>📦</span><b>طلباتي</b>
+  </button>
+ </div>
+ <div id="createOrderContent" class="order-view-content">
  <div class="panel">
   <h3>ما نوع الطلب الذي تريد نشره؟</h3>
 
@@ -456,6 +469,14 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
  <div class="tiny">
   التكلفة ثابتة حسب نوع الخدمة: المتابع 5 عملات، الإعجاب 4 عملات، التعليق 4 عملات.
   تُحجز الميزانية على الخادم قبل نشر الطلب.
+ </div>
+
+ </div>
+ <div id="myOrdersContent" class="order-view-content" hidden>
+  <div class="section-head"><h2>📦 طلباتي المنشورة</h2></div>
+  <div class="panel">
+   <div id="myCloudOrders" class="tiny">سجّل الدخول لعرض طلباتك.</div>
+  </div>
  </div>
 </section>
 
@@ -688,9 +709,6 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 
  <details class="panel collapsible-panel"><summary>🧾 مراجعة إنجازات طلباتي</summary><div class="collapsible-content">
   <div id="pendingReviews" class="tiny">سجّل الدخول لعرض طلبات اعتماد المهام.</div></div></details>
-
- <details class="panel collapsible-panel"><summary>📦 طلباتي المنشورة</summary><div class="collapsible-content">
-  <div id="myCloudOrders" class="tiny">سجّل الدخول لعرض طلباتك.</div></div></details>
 
  <details class="panel collapsible-panel"><summary>📝 سجل إنجازاتي</summary><div class="collapsible-content">
   <div id="myCompletions" class="tiny">سجّل الدخول لعرض إنجازاتك.</div></div></details>
@@ -951,12 +969,24 @@ async function processTaskReturn(){
 window.addEventListener("focus",processTaskReturn);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)processTaskReturn();});
 
+function setOrderView(view){
+ const create=view!=="mine";
+ document.getElementById('createOrderContent').hidden=!create;
+ document.getElementById('myOrdersContent').hidden=create;
+ document.getElementById('showCreateOrderBtn').classList.toggle('active',create);
+ document.getElementById('showMyOrdersBtn').classList.toggle('active',!create);
+ document.getElementById('showCreateOrderBtn').setAttribute('aria-selected',String(create));
+ document.getElementById('showMyOrdersBtn').setAttribute('aria-selected',String(!create));
+}
+document.getElementById('showCreateOrderBtn').addEventListener('click',()=>setOrderView('create'));
+document.getElementById('showMyOrdersBtn').addEventListener('click',()=>setOrderView('mine'));
 document.querySelectorAll('.tabs button').forEach(b=>{
  b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');
   document.getElementById(b.dataset.page).classList.add('active');
+  if(b.dataset.page==='orderPage')setOrderView('create');
   try{localStorage.setItem('wb_last_page',b.dataset.page)}catch(e){}
   window.scrollTo(0,0);
  };
@@ -1000,6 +1030,7 @@ function renderAnnouncements(items){
 }
 window.renderAnnouncements=renderAnnouncements;
 readAppSettings();
+setOrderView('create');
 try{const saved=localStorage.getItem('wb_last_page');if(saved&&document.getElementById(saved)){const b=document.querySelector('.tabs button[data-page="'+saved+'"]');if(b)b.click();}}catch(e){}
 
 
