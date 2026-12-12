@@ -1567,12 +1567,8 @@ window.WB={
 // ========================================
 
 window.addEventListener("DOMContentLoaded",()=>{
-  $("adminRefresh")?.addEventListener("click",async()=>{
-    try{
-      await renderAdmin();
-      await Promise.all([loadPurchaseRequests(),loadRewardCoupons()]);
-      notify("تم تحديث بيانات الإدارة");
-    }catch(e){notify(e.message);}
+  $("adminRefresh")?.addEventListener("click",()=>{
+    renderAdmin().catch(e=>notify(e.message));
   });
   $("adminUserSearch")?.addEventListener("input",()=>{
     adminUsersVisible=30;
