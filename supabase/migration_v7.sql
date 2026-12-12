@@ -163,6 +163,47 @@ $$;
 revoke all on function public.claim_owner_promo_auto_reward(uuid,text) from public,anon;
 grant execute on function public.claim_owner_promo_auto_reward(uuid,text) to authenticated;
 
+-- Keep owner-promo review lock order consistent: promo task first, completion second.
+create or replace function public.review_owner_promo_completion(p_completion_id uuid,p_approve boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path=public,pg_temp
+as $
+declare
+  v_uid uuid:=auth.uid();
+  v_promo_id uuid;
+  v_row public.owner_promo_completions%rowtype;
+  v_promo public.owner_promo_tasks%rowtype;
+begin
+  if v_uid is null or not exists(select 1 from public.profiles where id=v_uid and role='admin') then
+    raise exception 'ليس لديك صلاحية المراجعة';
+  end if;
+  select promo_task_id into v_promo_id
+    from public.owner_promo_completions where id=p_completion_id;
+  if not found then raise exception 'طلب الإنجاز غير موجود'; end if;
+  select * into v_promo from public.owner_promo_tasks where id=v_promo_id for update;
+  if not found or v_promo.created_by<>v_uid then raise exception 'ليس لديك صلاحية المراجعة'; end if;
+  select * into v_row from public.owner_promo_completions where id=p_completion_id for update;
+  if not found then raise exception 'طلب الإنجاز غير موجود'; end if;
+  if v_row.status<>'pending' then raise exception 'تمت مراجعة هذا الإنجاز سابقاً'; end if;
+  if p_approve then
+    update public.wallets
+      set balance=balance+v_promo.reward,earned=earned+v_promo.reward,updated_at=now()
+      where user_id=v_row.worker_id;
+    if not found then raise exception 'محفظة المستخدم غير موجودة'; end if;
+    insert into public.wallet_transactions(user_id,amount,reason)
+      values(v_row.worker_id,v_promo.reward,'مكافأة المهمة الترويجية الخاصة بالمالك');
+    update public.owner_promo_completions
+      set status='approved',reviewed_at=now() where id=p_completion_id;
+  else
+    update public.owner_promo_completions
+      set status='rejected',reviewed_at=now() where id=p_completion_id;
+  end if;
+  return true;
+end;
+$;
+
 -- Optional payer wallet/note and receipt image path.
 alter table public.recharge_requests
   add column if not exists payer_wallet_or_note text,
