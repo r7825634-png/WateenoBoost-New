@@ -1584,12 +1584,13 @@ window.addEventListener('beforeinstallprompt',e=>{
 
 /* لا يتم تفعيل العامل الجديد إلا بعد ضغط المستخدم على زر التحديث */
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
- let swRegistration=null,swReloading=false;
+ let swRegistration=null,swReloading=false,hadServiceWorkerController=!!navigator.serviceWorker.controller;
  const updateBtn=document.getElementById('updateAppBtn');
  const updateHint=document.getElementById('updateAppHint');
  function showAppUpdate(){if(updateBtn){updateBtn.hidden=false;updateHint.hidden=false;}}
  function watchWaitingWorker(){if(swRegistration?.waiting&&navigator.serviceWorker.controller)showAppUpdate();}
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!hadServiceWorkerController){hadServiceWorkerController=true;return;}
   if(swReloading)return;swReloading=true;window.location.reload();
  });
  window.addEventListener('load',async()=>{
