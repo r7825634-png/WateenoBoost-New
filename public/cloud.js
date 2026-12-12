@@ -21,6 +21,7 @@ let phoneVerificationState = {
 // بيانات القسائم وطلبات الشحن
 let rewardCoupons = [];
 let purchaseRequests = [];
+let appAnnouncements = [];
 
 // أسماء دوال Supabase
 const RPC = {
@@ -436,6 +437,50 @@ async function reviewPurchaseRequest(requestId,approve,adminNote=""){
   return data;
 }
 // ========================================
+// إعلانات التطبيق وإشعارات المالك
+// ========================================
+async function loadAnnouncements(){
+  if(!sb || !session?.user){
+    appAnnouncements=[];
+    if(typeof window.renderAnnouncements==="function") window.renderAnnouncements([]);
+    return appAnnouncements;
+  }
+  const {data,error}=await sb.from("app_announcements")
+    .select("id,title,body,target_url,created_at")
+    .eq("active",true)
+    .order("created_at",{ascending:false})
+    .limit(30);
+  if(error) fail(error);
+  appAnnouncements=data||[];
+  if(typeof window.renderAnnouncements==="function") window.renderAnnouncements(appAnnouncements);
+  return appAnnouncements;
+}
+
+async function sendAnnouncement({title,body,url=""}={}){
+  if(!session?.user) throw new Error("سجّل الدخول أولاً");
+  if(currentRole!=="admin") throw new Error("هذه الميزة مخصصة للمالك أو المطور فقط");
+  const cleanTitle=String(title||"").trim();
+  const cleanBody=String(body||"").trim();
+  const cleanUrl=String(url||"").trim();
+  if(cleanTitle.length<3||cleanTitle.length>100) throw new Error("عنوان الإشعار يجب أن يكون بين 3 و100 حرف");
+  if(cleanBody.length<3||cleanBody.length>1000) throw new Error("نص الإشعار يجب أن يكون بين 3 و1000 حرف");
+  if(cleanUrl){
+    let parsed;
+    try{parsed=new URL(cleanUrl);}catch(e){throw new Error("الرابط غير صحيح");}
+    if(!["https:","http:"].includes(parsed.protocol)) throw new Error("استخدم رابط HTTPS أو HTTP");
+  }
+  const {data,error}=await sb.rpc("admin_send_announcement",{
+    p_title:cleanTitle,
+    p_body:cleanBody,
+    p_target_url:cleanUrl||null
+  });
+  if(error) fail(error);
+  await loadAnnouncements();
+  notify("تم نشر الإعلان داخل التطبيق لجميع المستخدمين.");
+  return data;
+}
+
+// ========================================
 // تحديث بيانات التطبيق
 // ========================================
 
@@ -587,6 +632,8 @@ async function refresh(){
   renderMyCompletions();
 
   await renderAdmin();
+
+  try{ await loadAnnouncements(); }catch(e){ console.warn('Announcements are not available yet:',e.message); }
 
   try{
     await refreshDailyReward();
@@ -909,6 +956,18 @@ function setupRealtime(){
       table:"wallets",
       filter:`user_id=eq.${session.user.id}`
     },()=>refresh().catch(e=>status(e.message,true)))
+
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"app_announcements"
+    },payload=>{
+      loadAnnouncements().catch(e=>console.warn(e));
+      const a=payload.new||{};
+      if(a.title && typeof window.showWateenoNotification==="function"){
+        window.showWateenoNotification(a.title,a.body||"",a.target_url||"");
+      }
+    })
 
     .subscribe();
 }
@@ -1445,6 +1504,11 @@ window.WB={
   requestPasswordReset,
   updateAccountPassword,
   isEmailVerified:()=>isEmailVerified(),
+
+  // الإعلانات العامة
+  loadAnnouncements,
+  sendAnnouncement,
+  getAnnouncements:()=>appAnnouncements,
 
   // القسائم
   createRewardCoupon,
