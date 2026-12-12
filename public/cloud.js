@@ -600,7 +600,7 @@ async function refresh(){
       .maybeSingle(),
 
     sb.from("task_completions")
-      .select("id,status,note,created_at,task:tasks!inner(task_type,target_handle,reward_per_completion)")
+      .select("id,task_id,status,note,created_at,task:tasks!inner(task_type,target_handle,reward_per_completion)")
       .eq("worker_id",uid)
       .order("created_at",{ascending:false})
       .limit(30),
