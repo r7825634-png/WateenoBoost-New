@@ -1219,7 +1219,7 @@ async function signUp(email,password,handle){
     email:cleanEmail,
     password,
     options:{
-      emailRedirectTo:window.location.origin+window.location.pathname,
+      emailRedirectTo:"https://wateenoboost-new.pages.dev/",
       data:{
         handle:clean,
         display_name:String(handle||"").trim()
@@ -1286,7 +1286,7 @@ async function requestPasswordReset(email){
   const cleanEmail=validateEmail(email);
 
   const {error}=await sb.auth.resetPasswordForEmail(cleanEmail,{
-    redirectTo:window.location.origin+window.location.pathname
+    redirectTo:"https://wateenoboost-new.pages.dev/"
   });
 
   if(error) fail(error);
