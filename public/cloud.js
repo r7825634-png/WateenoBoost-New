@@ -66,6 +66,27 @@ const notify = (msg) => {
   else alert(msg);
 };
 
+function setAuthFeedback(message="",kind="info"){
+  const el=$("authFeedback");
+  if(!el) return;
+  el.textContent=message;
+  el.className="auth-feedback"+(message?" show "+kind:"");
+}
+
+function setAuthBusy(id,busy,label){
+  const el=$(id);
+  if(!el) return;
+  if(busy){
+    el.dataset.originalText=el.textContent;
+    el.textContent=label||"جارٍ التنفيذ...";
+    el.disabled=true;
+  }else{
+    el.textContent=el.dataset.originalText||el.textContent;
+    el.disabled=false;
+    delete el.dataset.originalText;
+  }
+}
+
 function safe(v=""){
   return String(v).replace(/[&<>"']/g,c=>({
     "&":"&amp;",
@@ -1234,8 +1255,13 @@ async function signIn(email,password){
   });
 
   if(error){
-    if(String(error.message||"").toLowerCase().includes("email not confirmed")){
+    const message=String(error.message||"").toLowerCase();
+    if(message.includes("email not confirmed")){
       throw new Error("يجب تأكيد بريدك الإلكتروني أولاً. افتح رسالة التأكيد ثم حاول تسجيل الدخول.");
+    }
+    if(message.includes("invalid login credentials") || message.includes("invalid_credentials")){
+      // Supabase intentionally uses one response for unknown email and wrong password.
+      throw new Error("تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور ثم حاول مرة أخرى.");
     }
     fail(error);
   }
@@ -1655,30 +1681,40 @@ window.addEventListener("DOMContentLoaded",()=>{
 
   // إنشاء الحساب
   $("signUpBtn")?.addEventListener("click",async()=>{
+    setAuthFeedback();
+    setAuthBusy("signUpBtn",true,"جارٍ إنشاء الحساب...");
     try{
       await signUp(
         $("authEmail").value.trim(),
         $("authPassword").value,
         $("authHandle").value.trim()
       );
-
+      setAuthFeedback("تم إرسال طلب إنشاء الحساب. اتبع التعليمات التي وصلتك إلى بريدك الإلكتروني.","success");
       notify("تم إرسال طلب إنشاء الحساب");
     }catch(e){
+      setAuthFeedback(e.message,"error");
       notify(e.message);
+    }finally{
+      setAuthBusy("signUpBtn",false);
     }
   });
 
   // تسجيل الدخول
   $("signInBtn")?.addEventListener("click",async()=>{
+    setAuthFeedback();
+    setAuthBusy("signInBtn",true,"جارٍ التحقق...");
     try{
       await signIn(
         $("authEmail").value.trim(),
         $("authPassword").value
       );
-
+      setAuthFeedback("تم تسجيل الدخول بنجاح.","success");
       notify("تم تسجيل الدخول");
     }catch(e){
+      setAuthFeedback(e.message,"error");
       notify(e.message);
+    }finally{
+      setAuthBusy("signInBtn",false);
     }
   });
 
@@ -1696,18 +1732,30 @@ window.addEventListener("DOMContentLoaded",()=>{
   // إعادة إرسال تأكيد البريد الإلكتروني
   // إعادة إرسال تأكيد البريد
   $("resendEmailCodeBtn")?.addEventListener("click",async()=>{
+    setAuthFeedback();
+    setAuthBusy("resendEmailCodeBtn",true,"جارٍ الإرسال...");
     try{
       await resendEmailVerification($("authEmail")?.value);
+      setAuthFeedback("إذا كان البريد صالحاً وينتظر التأكيد، فسيصلك رابط جديد. تحقق من بريدك.","success");
     }catch(e){
+      setAuthFeedback(e.message,"error");
       notify(e.message);
+    }finally{
+      setAuthBusy("resendEmailCodeBtn",false);
     }
   });
 
   $("forgotPasswordBtn")?.addEventListener("click",async()=>{
+    setAuthFeedback();
+    setAuthBusy("forgotPasswordBtn",true,"جارٍ الإرسال...");
     try{
       await requestPasswordReset($("authEmail")?.value);
+      setAuthFeedback("إذا كان لهذا البريد حساب، فقد أرسلنا رابط استعادة كلمة المرور. تحقق من الوارد والرسائل غير المرغوب فيها.","success");
     }catch(e){
+      setAuthFeedback(e.message,"error");
       notify(e.message);
+    }finally{
+      setAuthBusy("forgotPasswordBtn",false);
     }
   });
 
