@@ -207,16 +207,44 @@ body.modal-open{overflow:hidden}
  .purchase-modalbox{width:min(480px,100%);height:auto;max-height:90vh;border:1px solid var(--line);border-radius:20px;padding:20px}
 }
 .authwall{
- position:fixed;inset:0;z-index:50;background:#100e1b;
- display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto
+ position:fixed;inset:0;z-index:50;
+ background:radial-gradient(ellipse at 50% 0%,#49246f 0,transparent 46%),linear-gradient(155deg,#100e1b,#171329 58%,#21152f);
+ display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto;
+ animation:authFadeIn .35s ease both
 }
 .authwall[hidden]{display:none}
 .authcard{
- width:min(440px,100%);background:var(--panel);
- border:1px solid var(--line);border-radius:22px;padding:24px;text-align:center
+ position:relative;width:min(440px,100%);background:linear-gradient(155deg,#211d38f5,#171429f7);
+ border:1px solid #65518a;border-radius:26px;padding:25px 23px;text-align:center;
+ box-shadow:0 24px 75px #0008,0 0 38px #8b5cf622;overflow:hidden;
+ animation:authCardIn .42s cubic-bezier(.2,.8,.2,1) both
 }
-.authcard h2{margin:10px 0}
+.authcard:before{content:"";position:absolute;inset:0 18% auto;height:1px;background:linear-gradient(90deg,transparent,#d8b4fe,transparent)}
+.authbrand-icon{width:68px;height:68px;margin:0 auto 12px;border-radius:22px;display:grid;place-items:center;font-size:36px;background:linear-gradient(135deg,#7c3aed,#c026d3);box-shadow:0 10px 28px #8b5cf655}
+.authcard h2{margin:8px 0;font-size:21px}
 .authcard p{color:var(--muted);font-size:13px;line-height:1.8}
+.authcard .field{text-align:right;margin-top:17px}
+.authcard .field input{min-height:48px;border-color:#494064;background:#100e1b;transition:border-color .18s,box-shadow .18s,transform .18s}
+.authcard .field input:focus{border-color:#a78bfa;box-shadow:0 0 0 3px #8b5cf633}
+.auth-password-wrap{position:relative}
+.auth-password-wrap input{padding-left:54px!important}
+.auth-eye{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:38px;height:36px;border:0;border-radius:9px;background:#292440;color:#e9ddff;font-size:16px;transition:transform .15s,background .15s}
+.auth-eye:active{transform:translateY(-50%) scale(.92);background:#49366e}
+.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:17px}
+.auth-actions .btn{min-height:47px;transition:transform .14s,filter .14s,box-shadow .14s}
+.auth-actions .btn:active,.auth-links .btn:active{transform:scale(.97);filter:brightness(1.12)}
+.auth-actions .btn:first-child{box-shadow:0 7px 20px #8b5cf633}
+.auth-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.auth-links .btn{min-height:42px;padding:9px 7px;font-size:11px;transition:transform .14s}
+.auth-feedback{display:none;margin-top:13px;padding:11px 12px;border-radius:12px;text-align:right;font-size:12px;line-height:1.75;border:1px solid #66518a;background:#2b2342;color:#e9ddff}
+.auth-feedback.show{display:block;animation:authFadeIn .2s ease both}
+.auth-feedback.error{border-color:#85445a;background:#3b202e;color:#fecdd3}
+.auth-feedback.success{border-color:#28694e;background:#17382e;color:#bbf7d0}
+.auth-feedback.info{border-color:#66518a;background:#2b2342;color:#e9ddff}
+.auth-actions .btn:disabled,.auth-links .btn:disabled{opacity:.68;cursor:wait}
+@keyframes authFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes authCardIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:380px){.authwall{padding:13px}.authcard{padding:21px 16px;border-radius:22px}.authcard h2{font-size:19px}.auth-actions{gap:7px}.auth-actions .btn{font-size:11px;padding:10px 7px}}
 .locked .tabs{display:none}
 .daily-float{
  position:fixed;z-index:20;left:14px;bottom:100px;
@@ -316,7 +344,7 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 <!-- تسجيل الدخول -->
 <div class="authwall" id="authWall">
  <div class="authcard">
-  <div style="font-size:46px">🚀</div>
+  <div class="authbrand-icon">🚀</div>
   <h2>مرحباً بك في Wateeno Boost</h2>
   <p>أنشئ حسابك أو سجل الدخول للبدء في المهام والمحفظة.</p>
 
@@ -325,9 +353,12 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
    <input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com">
   </div>
 
-  <div class="field" style="text-align:right">
-   <label>كلمة المرور</label>
-   <input id="authPassword" type="password" autocomplete="current-password" placeholder="8 أحرف على الأقل">
+  <div class="field">
+   <label for="authPassword">كلمة المرور</label>
+   <div class="auth-password-wrap">
+    <input id="authPassword" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور">
+    <button class="auth-eye" id="toggleAuthPassword" type="button" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">◉</button>
+   </div>
   </div>
 
   <div class="field" id="authHandleField" style="text-align:right">
@@ -335,15 +366,15 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
    <input id="authHandle" autocomplete="username" placeholder="username">
   </div>
 
-  <div class="actions">
-   <button class="btn" id="signUpBtn">إنشاء حساب</button>
-   <button class="btn secondary" id="signInBtn">تسجيل الدخول</button>
+  <div class="auth-actions">
+   <button class="btn" id="signInBtn">تسجيل الدخول</button>
+   <button class="btn secondary" id="signUpBtn">إنشاء حساب</button>
   </div>
-
-  <div class="actions" style="margin-top:10px">
-   <button class="btn secondary" id="resendEmailCodeBtn">إعادة إرسال رابط التأكيد</button>
+  <div class="auth-links">
    <button class="btn secondary" id="forgotPasswordBtn">نسيت كلمة المرور؟</button>
+   <button class="btn secondary" id="resendEmailCodeBtn">إعادة إرسال التأكيد</button>
   </div>
+  <div class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></div>
 
   <div class="tiny" id="gateStatus" style="margin-top:12px">
    جارٍ التحقق من اتصال الخدمة...
@@ -1761,6 +1792,16 @@ function setUnlocked(ok){
 window.setWateenoAuth=setUnlocked;
 
 document.getElementById('authHandleField').style.display='block';
+
+const authPasswordToggle=document.getElementById('toggleAuthPassword');
+authPasswordToggle?.addEventListener('click',()=>{
+ const field=document.getElementById('authPassword');
+ const visible=field.type==='password';
+ field.type=visible?'text':'password';
+ authPasswordToggle.textContent=visible?'◎':'◉';
+ authPasswordToggle.setAttribute('aria-label',visible?'إخفاء كلمة المرور':'إظهار كلمة المرور');
+ authPasswordToggle.title=visible?'إخفاء كلمة المرور':'إظهار كلمة المرور';
+});
 
 document.getElementById('signUpBtn').addEventListener('click',()=>{
  document.getElementById('authHandleField').style.display='block';
