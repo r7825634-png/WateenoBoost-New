@@ -1,0 +1,20 @@
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/index.html
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/sw.js
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/app-config.js
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/cloud.js
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-store, no-cache, must-revalidate
