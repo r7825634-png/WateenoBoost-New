@@ -1,13 +1,12 @@
-const CACHE='wateeno-boost-v6';
+const CACHE='wateeno-boost-v7';
 const CORE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));
-  // Wait until the user chooses Update in app settings.
-});
-
-self.addEventListener('message',event=>{
-  if(event.data?.type==='SKIP_WAITING')self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache=>cache.addAll(CORE))
+      .then(()=>self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate',event=>{
@@ -26,7 +25,7 @@ self.addEventListener('fetch',event=>{
 
   if(request.mode==='navigate'||url.pathname.endsWith('/index.html')||url.pathname==='/'){
     event.respondWith(
-      fetch(request,{cache:'no-cache'}).then(response=>{
+      fetch(request,{cache:'no-store'}).then(response=>{
         if(response.ok){
           const copy=response.clone();
           caches.open(CACHE).then(cache=>cache.put('./index.html',copy));
@@ -37,10 +36,11 @@ self.addEventListener('fetch',event=>{
     return;
   }
 
+  const isAppFile=/\/(?:app-config|cloud)\.js$/i.test(url.pathname);
   const isStatic=/\.(?:css|js|png|svg|webp|jpg|jpeg|woff2?)$/i.test(url.pathname);
   if(isStatic){
     event.respondWith(
-      fetch(request).then(response=>{
+      fetch(request,{cache:isAppFile?'no-store':'no-cache'}).then(response=>{
         if(response.ok){
           const copy=response.clone();
           caches.open(CACHE).then(cache=>cache.put(request,copy));
@@ -50,3 +50,4 @@ self.addEventListener('fetch',event=>{
     );
   }
 });
+
