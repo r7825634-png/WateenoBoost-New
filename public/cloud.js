@@ -3,7 +3,7 @@ const createClient = window.supabase?.createClient;
 
 const APP_CONFIG = window.WB_CONFIG || {};
 let sb = null, session = null, cloudTasks = [], channel = null, authSubscription = null;
-let currentWallet = null, currentTransactions = [], pendingReviews = [], ownedTasks = [], myCompletions = [], myPromoCompletions = [], currentRole = "user", ownerPromo = null, promoReviews = [], currentProfilePhone = "";
+let currentWallet = null, currentTransactions = [], ownedTasks = [], myCompletions = [], myPromoCompletions = [], currentRole = "user", ownerPromo = null, currentProfilePhone = "";
 
 let dailyRewardState = {
   last_claim_at: null,
@@ -580,12 +580,10 @@ async function refresh(){
     ownedTaskRes,
     walletRes,
     txRes,
-    reviewRes,
     profileRes,
     contactRes,
     myCompletionRes,
     promoRes,
-    promoReviewRes,
     promoMyCompletionRes
   ]=await Promise.all([
     sb.rpc("get_available_tasks"),
@@ -606,10 +604,6 @@ async function refresh(){
       .order("created_at",{ascending:false})
       .limit(40),
 
-    sb.from("task_completions")
-      .select("id,task_id,worker_id,status,note,created_at,worker:profiles!task_completions_worker_id_fkey(handle,display_name),task:tasks!inner(id,owner_id,task_type,target_handle,reward_per_completion)")
-      .eq("status","pending"),
-
     sb.from("profiles")
       .select("handle,display_name,role")
       .eq("id",uid)
@@ -621,10 +615,8 @@ async function refresh(){
       .maybeSingle(),
 
     sb.from("task_completions")
-      .select("id,task_id,status,note,created_at,task:tasks!inner(task_type,target_handle,reward_per_completion)")
-      .eq("worker_id",uid)
-      .order("created_at",{ascending:false})
-      .limit(30),
+      .select("id,task_id,status")
+      .eq("worker_id",uid),
 
     sb.from("owner_promo_tasks")
       .select("id,task_type,target_handle,target_url,reward,active,created_by,created_at")
@@ -632,14 +624,8 @@ async function refresh(){
       .limit(1),
 
     sb.from("owner_promo_completions")
-      .select("id,promo_task_id,worker_id,status,proof,created_at,promo:owner_promo_tasks!inner(created_by,target_handle,task_type,reward)")
-      .eq("status","pending"),
-
-    sb.from("owner_promo_completions")
-      .select("id,promo_task_id,status,proof,created_at,promo:owner_promo_tasks!inner(task_type,target_handle,reward)")
+      .select("id,promo_task_id,status")
       .eq("worker_id",uid)
-      .order("created_at",{ascending:false})
-      .limit(30)
   ]);
 
   for(const [label,result] of [
@@ -647,13 +633,11 @@ async function refresh(){
     ["طلباتك المنشورة",ownedTaskRes],
     ["المحفظة",walletRes],
     ["سجل العمليات",txRes],
-    ["طلبات المراجعة",reviewRes],
     ["الملف الشخصي",profileRes],
     ["رقم الهاتف",contactRes],
-    ["إنجازاتي",myCompletionRes],
     ["المهمة الترويجية",promoRes],
-    ["مراجعات المهمة الترويجية",promoReviewRes],
-    ["إنجازاتي الترويجية",promoMyCompletionRes]
+    ["حالة المهام السابقة",myCompletionRes],
+    ["حالة المهمة الترويجية",promoMyCompletionRes]
   ]){
     if(result.error){
       throw new Error("تعذر تحميل "+label+": "+result.error.message);
@@ -668,9 +652,6 @@ async function refresh(){
   if(walletRes.data) currentWallet=walletRes.data;
 
   currentTransactions=txRes.data||[];
-
-  pendingReviews=(reviewRes.data||[])
-    .filter(x=>x.task?.owner_id===uid);
 
   myCompletions=myCompletionRes.data||[];
   myPromoCompletions=promoMyCompletionRes.data||[];
@@ -690,9 +671,6 @@ async function refresh(){
 
   ownerPromo=(promoRes.data||[]).find(x=>x.active)||
     ((currentRole==="admin")?(promoRes.data||[])[0]||null:null);
-
-  promoReviews=(promoReviewRes.data||[])
-    .filter(x=>x.promo?.created_by===uid);
 
   const coins=currentWallet?.balance ?? 0;
   const earned=currentWallet?.earned ?? 0;
@@ -727,9 +705,7 @@ async function refresh(){
     `).join("") || '<div class="empty">لا توجد عمليات بعد</div>';
   }
 
-  renderReviews();
   renderOwnedTasks();
-  renderMyCompletions();
 
   await renderAdmin();
 
@@ -748,43 +724,6 @@ async function refresh(){
 // ========================================
 // عرض طلبات مراجعة المهام
 // ========================================
-
-function renderReviews(){
-  const el=$("pendingReviews");
-  if(!el) return;
-
-  if(!session?.user){
-    el.textContent="سجّل الدخول لعرض طلبات اعتماد المهام.";
-    return;
-  }
-
-  if(!pendingReviews.length){
-    el.textContent="لا توجد طلبات اعتماد معلّقة لطلباتك.";
-    return;
-  }
-
-  el.innerHTML=pendingReviews.map(x=>`
-    <div class="panel" style="margin:9px 0;padding:11px">
-      <b>${safe(x.worker?.display_name||x.worker?.handle||"مستخدم")}</b>
-      <div class="tiny">
-        @${safe(x.worker?.handle||"")} •
-        ${safe(x.task?.target_handle||"")} •
-        ${safe(x.task?.task_type||"")}
-      </div>
-      <div class="tiny" style="margin-top:6px">
-        إثبات المشارك: ${safe(x.note||"لم يرفق وصفاً")}
-      </div>
-      <div class="actions">
-        <button class="btn success" onclick="window.WB.review('${x.id}',true)">
-          اعتماد وإضافة العملات
-        </button>
-        <button class="btn secondary" onclick="window.WB.review('${x.id}',false)">
-          رفض
-        </button>
-      </div>
-    </div>
-  `).join("");
-}
 
 function renderOwnedTasks(){
   const el=$("myCloudOrders");
@@ -850,30 +789,6 @@ function renderOwnedTasks(){
   }).join("");
 }
 
-function renderMyCompletions(){
-  const el=$("myCompletions");
-  if(!el)return;
-  if(!session?.user){el.textContent="سجّل الدخول لعرض إنجازاتك.";return;}
-  const entries=[
-    ...myCompletions.map(x=>({...x,task:x.task,note:x.note,kind:"task"})),
-    ...myPromoCompletions.map(x=>({...x,
-      task:{task_type:x.promo?.task_type,target_handle:x.promo?.target_handle,reward_per_completion:x.promo?.reward},
-      note:x.proof,kind:"promo"
-    }))
-  ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-  if(!entries.length){el.textContent="لم تسجل إنجازات بعد.";return;}
-  const labels={pending:"بانتظار المراجعة",approved:"مكتمل — تمت إضافة المكافأة",rejected:"مرفوض"};
-  el.innerHTML=entries.map(x=>`
-    <div class="history">
-      <span>
-        <b>${safe(x.kind==="promo"?"مهمة المالك":"مهمة")} • ${safe(x.task?.task_type||"مهمة")} @${safe(x.task?.target_handle||"")}</b>
-        <small class="tiny" style="display:block">${labels[x.status]||x.status}</small>
-        ${x.note?`<small class="tiny" style="display:block">التفاصيل: ${safe(x.note)}</small>`:""}
-      </span>
-      <b>${x.status==="approved"?"+"+safe(x.task?.reward_per_completion||0)+" 🪙":""}</b>
-    </div>
-  `).join("");
-}
 // ========================================
 // لوحة الإدارة
 // ========================================
@@ -927,16 +842,7 @@ async function renderAdmin(){
     if(pr)pr.value=ownerPromo.reward;
     if(pa)pa.checked=ownerPromo.active;
   }
-  const promoReviewEl=$("promoReviews");
-  if(promoReviewEl){
-    promoReviewEl.innerHTML=promoReviews.length?promoReviews.map(x=>`
-      <div class="history">
-        <span><b>@${safe(x.promo?.target_handle||"")}</b><small class="tiny" style="display:block">${safe(x.proof)}</small></span>
-        <span><button class="btn success" onclick="window.WB.reviewPromo('${x.id}',true)">اعتماد</button>
-        <button class="btn secondary" onclick="window.WB.reviewPromo('${x.id}',false)">رفض</button></span>
-      </div>
-    `).join(""):'<div class="tiny">لا توجد إنجازات ترويجية بانتظار المراجعة.</div>';
-  }
+
 }
 
 async function adminAdjustWallet(userId,amount,reason){
@@ -1132,13 +1038,10 @@ async function connect(url,key){
         currentWallet=null;
         currentProfilePhone="";
         currentTransactions=[];
-        pendingReviews=[];
-        myCompletions=[];
         rewardCoupons=[];
         purchaseRequests=[];
         currentRole="user";
         ownerPromo=null;
-        promoReviews=[];
 
         dailyRewardState={
           last_claim_at:null,
@@ -1165,8 +1068,7 @@ async function connect(url,key){
           window.renderDailyReward(null);
         }
 
-        renderReviews();
-
+      
         if(typeof window.render==="function"){
           window.render();
         }
@@ -1317,13 +1219,10 @@ async function signOut(){
   ownedTasks=[];
   currentWallet=null;
   currentTransactions=[];
-  pendingReviews=[];
-  myCompletions=[];
   rewardCoupons=[];
   purchaseRequests=[];
   currentRole="user";
   ownerPromo=null;
-  promoReviews=[];
 
   dailyRewardState={
     last_claim_at:null,
@@ -1352,7 +1251,6 @@ async function signOut(){
     window.renderDailyReward(null);
   }
 
-  renderReviews();
 
   if(typeof window.render==="function"){
     window.render();
