@@ -19,7 +19,13 @@
  --yellow:#fbbf24;--red:#fb7185;
 }
 *{box-sizing:border-box}
+html{
+ overscroll-behavior-y:none;
+ scroll-behavior:smooth;
+}
 body{
+ overscroll-behavior-y:none;
+ -webkit-overflow-scrolling:touch;
  margin:0;background:radial-gradient(ellipse at 50% -20%,#38205f 0,transparent 42%),var(--bg);
  color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
  padding-bottom:92px;
@@ -69,7 +75,12 @@ main{padding:15px 14px}
 .tabs button span{display:block;font-size:20px;margin-bottom:3px}
 .tabs button.active{background:#38265c;color:#fff}
 .page{display:none}
-.page.active{display:block}
+.page.active{display:block;animation:wbPageEnter .2s ease both}
+@keyframes wbPageEnter{from{opacity:.82;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .page.active{animation:none}
+}
 .section-head{
  display:flex;justify-content:space-between;align-items:center;margin:5px 2px 12px
 }
@@ -1122,23 +1133,38 @@ function setOrderView(view){
 }
 document.getElementById('showCreateOrderBtn').addEventListener('click',()=>setOrderView('create'));
 document.getElementById('showMyOrdersBtn').addEventListener('click',()=>setOrderView('mine'));
+function activateAppPage(pageId,options={}){
+ const target=document.getElementById(pageId);
+ const button=document.querySelector('.tabs button[data-page="'+pageId+'"]');
+ if(!target||!button||!target.classList.contains('page'))return false;
+ const alreadyActive=target.classList.contains('active');
+ document.querySelectorAll('.tabs button').forEach(x=>{
+  x.classList.remove('active');
+  x.removeAttribute('aria-current');
+ });
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+ button.classList.add('active');
+ button.setAttribute('aria-current','page');
+ target.classList.add('active');
+ if(pageId==='orderPage'&&options.resetOrder!==false)setOrderView('create');
+ try{localStorage.setItem('wb_last_page',pageId)}catch(e){}
+ if(options.push&& !alreadyActive){
+  try{history.pushState({wbPage:pageId},'',location.pathname+location.search+location.hash)}catch(e){}
+ }
+ if(!alreadyActive&&options.scroll!==false){
+  window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ }
+ return true;
+}
 document.querySelectorAll('.tabs button').forEach(b=>{
- b.onclick=()=>{
-  const target=document.getElementById(b.dataset.page);
-  if(!target)return;
-  const alreadyActive=target.classList.contains('active');
-  document.querySelectorAll('.tabs button').forEach(x=>{
-   x.classList.remove('active');
-   x.removeAttribute('aria-current');
-  });
-  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active');
-  b.setAttribute('aria-current','page');
-  target.classList.add('active');
-  if(b.dataset.page==='orderPage')setOrderView('create');
-  try{localStorage.setItem('wb_last_page',b.dataset.page)}catch(e){}
-  if(!alreadyActive)window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
- };
+ b.addEventListener('click',()=>activateAppPage(b.dataset.page,{push:true,scroll:true}));
+});
+window.addEventListener('popstate',event=>{
+ const pageId=event.state?.wbPage;
+ if(pageId&&activateAppPage(pageId,{push:false,scroll:true,resetOrder:false}))return;
+ let saved='tasksPage';
+ try{saved=localStorage.getItem('wb_last_page')||saved}catch(e){}
+ activateAppPage(saved,{push:false,scroll:true,resetOrder:false});
 });
 function readAppSettings(){
  try{
@@ -1191,7 +1217,10 @@ document.getElementById('dismissAnnouncementFloat')?.addEventListener('click',()
 window.renderAnnouncements=renderAnnouncements;
 readAppSettings();
 setOrderView('create');
-try{const saved=localStorage.getItem('wb_last_page');if(saved&&document.getElementById(saved)){const b=document.querySelector('.tabs button[data-page="'+saved+'"]');if(b)b.click();}}catch(e){}
+try{
+ const saved=localStorage.getItem('wb_last_page');
+ if(saved&&document.querySelector('.tabs button[data-page="'+saved+'"]'))activateAppPage(saved,{push:false,scroll:false});
+}catch(e){}
 
 
 document.querySelectorAll('.filter').forEach(b=>{
@@ -1883,11 +1912,15 @@ function setUnlocked(ok){
 
  if(ok){
   document.querySelectorAll('.tabs').forEach(x=>x.style.display='flex');
-  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
-  document.getElementById('tasksPage').classList.add('active');
-  document.querySelectorAll('.tabs button').forEach(x=>
-   x.classList.toggle('active',x.dataset.page==='tasksPage')
-  );
+  let savedPage='tasksPage';
+  try{
+   const candidate=localStorage.getItem('wb_last_page');
+   if(candidate&&document.querySelector('.tabs button[data-page="'+candidate+'"]'))savedPage=candidate;
+  }catch(e){}
+  activateAppPage(savedPage,{push:false,scroll:false,resetOrder:false});
+  try{
+   if(!history.state?.wbPage)history.replaceState({wbPage:savedPage},'',location.pathname+location.search+location.hash);
+  }catch(e){}
 
   render();
   refreshPhoneStatus();
