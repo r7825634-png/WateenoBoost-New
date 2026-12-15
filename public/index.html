@@ -131,6 +131,15 @@ main{padding:15px 14px}
  border-radius:17px;padding:15px;margin-bottom:13px
 }
 .panel h3{font-size:15px;margin:0 0 13px}
+.profile-disclosure{padding:0;overflow:hidden}
+.profile-disclosure>summary{
+ list-style:none;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;padding:16px;font-size:14px;font-weight:700;cursor:pointer
+}
+.profile-disclosure>summary::-webkit-details-marker{display:none}
+.profile-disclosure>summary span{color:#c4b5fd;font-size:19px;transition:transform .18s}
+.profile-disclosure[open]>summary span{transform:rotate(180deg)}
+.profile-disclosure-body{padding:0 15px 15px}
 .field{margin-bottom:13px}
 .field label{display:block;font-size:12px;color:#d5cde9;margin-bottom:6px}
 .field input,.field select,.field textarea{
@@ -587,51 +596,56 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 <section id="profilePage" class="page">
  <div class="section-head"><h2>👤 حسابي</h2></div>
 
- <div class="panel">
-  <h3>بيانات الحساب</h3>
-  <div class="field">
-   <label>اسم العرض</label>
-   <input id="profileName" placeholder="اسم العرض">
+ <details class="panel profile-disclosure">
+  <summary>بيانات الحساب <span aria-hidden="true">⌄</span></summary>
+  <div class="profile-disclosure-body">
+   <div class="field">
+    <label>اسم العرض</label>
+    <input id="profileName" placeholder="اسم العرض">
+   </div>
+   <div class="field">
+    <label>اسم المستخدم</label>
+    <input id="profileHandle" placeholder="اسم المستخدم">
+   </div>
+   <div class="field">
+    <label>رقم الهاتف للتواصل عند الشراء</label>
+    <input id="profilePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+9677XXXXXXXX">
+    <small class="tiny">أدخل رقم هاتفك الحقيقي وبالصيغة الدولية؛ سيظهر للمالك عند إرسال طلب شراء باقة للتواصل معك بشأن التحويل.</small>
+   </div>
+   <button class="btn" style="width:100%" id="saveProfile">
+    حفظ بيانات الحساب
+   </button>
   </div>
-  <div class="field">
-   <label>اسم المستخدم</label>
-   <input id="profileHandle" placeholder="اسم المستخدم">
-  </div>
-  <div class="field">
-   <label>رقم الهاتف للتواصل عند الشراء</label>
-   <input id="profilePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+9677XXXXXXXX">
-   <small class="tiny">أدخل رقم هاتفك الحقيقي وبالصيغة الدولية؛ سيظهر للمالك عند إرسال طلب شراء باقة للتواصل معك بشأن التحويل.</small>
-  </div>
-  <button class="btn" style="width:100%" id="saveProfile">
-   حفظ بيانات الحساب
-  </button>
- </div>
+ </details>
 
- <div class="panel">
-  <h3>✉️ تأكيد البريد الإلكتروني</h3>
-  <p class="tiny">
-   يجب تأكيد بريدك الإلكتروني قبل استخدام التطبيق. استخدم بريداً حقيقياً يمكنك فتح رسائله.
-  </p>
-  <div id="emailVerificationStatus" class="tiny" style="margin:10px 0">
-   جارٍ التحقق من حالة البريد الإلكتروني...
+ <details class="panel profile-disclosure">
+  <summary>✉️ تأكيد البريد الإلكتروني <span aria-hidden="true">⌄</span></summary>
+  <div class="profile-disclosure-body">
+   <p class="tiny">
+    يجب تأكيد بريدك الإلكتروني قبل استخدام التطبيق. استخدم بريداً حقيقياً يمكنك فتح رسائله.
+   </p>
+   <div id="emailVerificationStatus" class="tiny" style="margin:10px 0">
+    جارٍ التحقق من حالة البريد الإلكتروني...
+   </div>
+   <button class="btn secondary" id="profileResendEmailBtn" style="width:100%">
+    إعادة إرسال رابط التأكيد
+   </button>
   </div>
-  <button class="btn secondary" id="profileResendEmailBtn" style="width:100%">
-   إعادة إرسال رابط التأكيد
-  </button>
- </div>
+ </details>
 
- <div class="panel">
-  <h3>🔑 تغيير كلمة المرور</h3>
-  <p class="tiny">بعد فتح رابط استعادة كلمة المرور من بريدك، أدخل كلمة مرور جديدة هنا.</p>
-  <div class="field">
-   <label>كلمة المرور الجديدة</label>
-   <input id="newAccountPassword" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل">
+ <details class="panel profile-disclosure">
+  <summary>🔑 تغيير كلمة المرور <span aria-hidden="true">⌄</span></summary>
+  <div class="profile-disclosure-body">
+   <p class="tiny">بعد فتح رابط استعادة كلمة المرور من بريدك، أدخل كلمة مرور جديدة هنا.</p>
+   <div class="field">
+    <label>كلمة المرور الجديدة</label>
+    <input id="newAccountPassword" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل">
+   </div>
+   <button class="btn" id="saveNewPasswordBtn" style="width:100%">
+    حفظ كلمة المرور الجديدة
+   </button>
   </div>
-  <button class="btn" id="saveNewPasswordBtn" style="width:100%">
-   حفظ كلمة المرور الجديدة
-  </button>
- </div>
-
+ </details>
  <div class="panel">
   <h3>🎟️ استرداد قسيمة</h3>
   <div class="field">
