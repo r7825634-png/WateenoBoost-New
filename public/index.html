@@ -530,15 +530,6 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 <section id="walletPage" class="page">
  <div class="section-head"><h2>💰 المحفظة</h2></div>
 
- <div class="statgrid">
-  <div class="stat"><small>الرصيد المتاح</small><strong id="walletCoins">0</strong></div>
-  <div class="stat"><small>إجمالي المكتسب</small><strong id="earnedCoins">0</strong></div>
-  <div class="stat"><small>المهام المكتملة</small><strong id="walletDone">0</strong></div>
-  <div class="stat"><small>طلباتك المنشورة</small><strong id="myOrders">0</strong></div>
- </div>
-
- <div class="notice" style="margin-top:12px">🎁 يحصل كل مستخدم جديد على 100 عملة ترحيبية مرة واحدة عند إنشاء حسابه.</div>
-
  <details class="panel collapsible-panel"><summary>💳 باقات شحن العملات</summary><div class="collapsible-content">
   <p class="tiny">
    اختر الباقة، ثم حوّل المبلغ إلى إحدى المحافظ الموضحة.
@@ -594,8 +585,6 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   </div>
  </div>
 
- <details class="panel collapsible-panel"><summary>📜 سجل العمليات</summary><div class="collapsible-content">
-  <div id="history"></div></div></details>
 </section>
 
 <!-- الملف الشخصي -->
@@ -890,16 +879,15 @@ function icon(t){
 function render(){
  const cloudActive=window.WB&&window.WB.isCloudReady()&&window.WB.isSignedIn();
  const wallet=cloudActive?window.WB.getWallet():{balance:0,earned:0};
- const transactions=cloudActive?window.WB.getTransactions():[];
- const completedCount=cloudActive?transactions.filter(x=>x.amount>0).length:0;
+ const completions=cloudActive?window.WB.getMyCompletions():[];
+ const promoCompletions=cloudActive?window.WB.getMyPromoCompletions():[];
+ const completedCount=cloudActive
+  ?completions.filter(x=>["pending","approved"].includes(x.status)).length+
+   promoCompletions.filter(x=>["pending","approved"].includes(x.status)).length
+  :0;
 
  document.getElementById('coins').textContent=wallet.balance;
  document.getElementById('doneCount').textContent=completedCount;
- document.getElementById('walletCoins').textContent=wallet.balance;
- document.getElementById('earnedCoins').textContent=wallet.earned;
- document.getElementById('walletDone').textContent=completedCount;
- document.getElementById('myOrders').textContent=
-  cloudActive?window.WB.getOwnedTasks().length:0;
 
  const sourceTasks=cloudActive?window.WB.getTasks():[];
  const completedTaskIds=new Set((cloudActive?window.WB.getMyCompletions():[])
@@ -944,19 +932,6 @@ function render(){
  }else taskMarkup='<div class="empty">لا توجد مهام متاحة حالياً.</div>';
  document.getElementById('taskList').innerHTML=taskMarkup;
 
- const historyEl=document.getElementById('history');
- if(historyEl){
-  historyEl.innerHTML=transactions.map(h=>{
-   const amount=Number(h.amount)||0;
-   const at=new Date(h.created_at);
-   return `<div class="history">
-    <span>${esc(h.reason)}
-     <small class="tiny" style="display:block">${at.toLocaleString('ar')}</small>
-    </span>
-    <b class="${amount>=0?'plus':'minus'}">${amount>0?'+':''}${amount}</b>
-   </div>`;
-  }).join('')||'<div class="empty">لا توجد عمليات بعد</div>';
- }
 }
 
 function skipCurrentTask(){
