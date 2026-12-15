@@ -532,8 +532,9 @@ async function loadAnnouncements(){
     return appAnnouncements;
   }
   const {data,error}=await sb.from("app_announcements")
-    .select("id,title,body,target_url,created_at")
+    .select("id,title,body,target_url,created_at,expires_at,active")
     .eq("active",true)
+    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
     .order("created_at",{ascending:false})
     .limit(30);
   if(error) fail(error);
@@ -542,14 +543,16 @@ async function loadAnnouncements(){
   return appAnnouncements;
 }
 
-async function sendAnnouncement({title,body,url=""}={}){
+async function sendAnnouncement({title,body,url="",durationHours=24}={}){
   if(!session?.user) throw new Error("سجّل الدخول أولاً");
   if(currentRole!=="admin") throw new Error("هذه الميزة مخصصة للمالك أو المطور فقط");
   const cleanTitle=String(title||"").trim();
   const cleanBody=String(body||"").trim();
   const cleanUrl=String(url||"").trim();
+  const cleanDuration=Number(durationHours);
   if(cleanTitle.length<3||cleanTitle.length>100) throw new Error("عنوان الإشعار يجب أن يكون بين 3 و100 حرف");
   if(cleanBody.length<3||cleanBody.length>1000) throw new Error("نص الإشعار يجب أن يكون بين 3 و1000 حرف");
+  if(!Number.isInteger(cleanDuration)||cleanDuration<1||cleanDuration>720) throw new Error("مدة الإعلان يجب أن تكون من ساعة إلى 720 ساعة");
   if(cleanUrl){
     let parsed;
     try{parsed=new URL(cleanUrl);}catch(e){throw new Error("الرابط غير صحيح");}
@@ -558,7 +561,8 @@ async function sendAnnouncement({title,body,url=""}={}){
   const {data,error}=await sb.rpc("admin_send_announcement",{
     p_title:cleanTitle,
     p_body:cleanBody,
-    p_target_url:cleanUrl||null
+    p_target_url:cleanUrl||null,
+    p_duration_hours:cleanDuration
   });
   if(error) fail(error);
   await loadAnnouncements();
