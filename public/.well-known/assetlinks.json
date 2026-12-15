@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.wateenoboost.app",
+      "sha256_cert_fingerprints": [
+        "F7:AB:1C:9D:BA:5A:F5:0B:43:DA:17:F1:FD:FF:73:9D:9B:48:66:6B:86:C3:81:E0:2B:7F:6B:5D:F9:ED:AE:88"
+      ]
+    }
+  }
+]
