@@ -200,8 +200,8 @@ main{padding:15px 14px}
 }
 .modalbox h3{margin-top:0}
 .modalbox p{font-size:13px;line-height:1.7;color:#d1c9e4}
-.purchase-modal{z-index:60;padding:0;align-items:stretch}
-.purchase-modalbox{width:100%;height:100%;max-height:100dvh;overflow-y:auto;border:0;border-radius:0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.purchase-modal{position:fixed;inset:0;width:100vw;height:100dvh;z-index:100000;padding:0;align-items:stretch;justify-content:center;background:#080611ed;overscroll-behavior:contain}
+.purchase-modalbox{width:100%;height:100%;min-height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:0;border-radius:0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom))}
 .purchase-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .purchase-modal-head h3{margin:4px 0 0}
 .purchase-close{width:42px;height:42px;padding:0;font-size:18px;flex:none}
@@ -213,7 +213,7 @@ main{padding:15px 14px}
 body.modal-open{overflow:hidden}
 @media(min-width:650px){
  .purchase-modal{align-items:center;padding:22px}
- .purchase-modalbox{width:min(480px,100%);height:auto;max-height:90vh;border:1px solid var(--line);border-radius:20px;padding:20px}
+ .purchase-modalbox{width:min(480px,100%);height:auto;min-height:0;max-height:calc(100dvh - 44px);border:1px solid var(--line);border-radius:20px;padding:20px}
 }
 .authwall{
  position:fixed;inset:0;z-index:50;
@@ -1473,6 +1473,10 @@ dailyTimer=setInterval(()=>{
  const state=window.WB?.getDailyRewardStatus?.();
  if(state&&!state.can_claim)updateDailyCountdown(state);
 },1000);
+
+/* انقل نافذة الدفع إلى body حتى لا تتأثر بحاوية المحفظة أو أي طبقة من طبقات الواجهة */
+const purchaseModal=document.getElementById('purchaseModal');
+if(purchaseModal&&purchaseModal.parentElement!==document.body)document.body.appendChild(purchaseModal);
 
 /* الباقات */
 const packagePrices={
