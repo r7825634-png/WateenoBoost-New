@@ -247,10 +247,10 @@ body.modal-open{overflow:hidden}
 @media(max-width:380px){.authwall{padding:13px}.authcard{padding:21px 16px;border-radius:22px}.authcard h2{font-size:19px}.auth-actions{gap:7px}.auth-actions .btn{font-size:11px;padding:10px 7px}}
 .locked .tabs{display:none}
 .daily-float{
- position:fixed;z-index:20;left:14px;bottom:100px;
+ position:relative;z-index:2;left:auto;bottom:auto;
  border:1px solid #a78bfa;background:linear-gradient(135deg,#6d28d9,#a21caf);
- color:white;border-radius:18px;padding:11px 14px;
- box-shadow:0 8px 28px #0008;min-width:145px;text-align:center
+ color:white;border-radius:14px;padding:9px 11px;
+ box-shadow:0 5px 16px #0005;min-width:132px;text-align:center;cursor:pointer
 }
 .daily-float strong{display:block;font-size:14px}
 .daily-float small{display:block;font-size:10px;margin-top:3px;color:#f3e8ff}
@@ -406,10 +406,10 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
    <small>رصيدك الحالي</small><br>
    <strong id="coins">0</strong> <b>🪙</b>
   </div>
-  <div style="text-align:left">
-   <small>المهام المكتملة</small><br>
-   <b id="doneCount">0</b>
-  </div>
+  <button class="daily-float" id="dailyRewardBtn" hidden>
+   <strong id="dailyRewardTitle">🎁 مكافأة 20 عملة</strong>
+   <small id="dailyRewardCountdown">كل 24 ساعة</small>
+  </button>
  </div>
 </header>
 
@@ -830,12 +830,6 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 </nav>
 </div>
 
-<!-- زر المكافأة اليومية العائم -->
-<button class="daily-float" id="dailyRewardBtn" hidden>
- <strong id="dailyRewardTitle">🎁 مكافأة 20 عملة</strong>
- <small id="dailyRewardCountdown">كل 24 ساعة</small>
-</button>
-
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
@@ -877,13 +871,7 @@ function render(){
  const wallet=cloudActive?window.WB.getWallet():{balance:0,earned:0};
  const completions=cloudActive?window.WB.getMyCompletions():[];
  const promoCompletions=cloudActive?window.WB.getMyPromoCompletions():[];
- const completedCount=cloudActive
-  ?completions.filter(x=>["pending","approved"].includes(x.status)).length+
-   promoCompletions.filter(x=>["pending","approved"].includes(x.status)).length
-  :0;
-
  document.getElementById('coins').textContent=wallet.balance;
- document.getElementById('doneCount').textContent=completedCount;
 
  const sourceTasks=cloudActive?window.WB.getTasks():[];
  const completedTaskIds=new Set((cloudActive?window.WB.getMyCompletions():[])
