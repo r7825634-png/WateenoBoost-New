@@ -345,6 +345,16 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
 .order-switch-btn.active{background:#38265c;border-color:#9b7cff;color:#fff;box-shadow:0 0 0 1px #9b7cff inset}
 .order-view-content[hidden]{display:none!important}
 @media(max-width:360px){.order-type-grid{gap:6px}.order-type-card{min-height:100px;padding:10px 3px}.order-type-card strong{font-size:12px}.order-type-card small{font-size:10px}}
+
+/* الإعلان العائم للمستخدمين */
+.announcement-float{position:fixed;z-index:9999;top:14px;left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),440px);max-height:min(70vh,520px);overflow:auto;padding:18px 16px 15px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#29213f,#171426);box-shadow:0 12px 38px rgba(0,0,0,.42);color:#fff;text-align:right;direction:rtl}
+.announcement-float[hidden]{display:none!important}
+.announcement-float-label{font-size:12px;color:#d8c5ff;font-weight:700;margin:0 34px 9px 0}
+.announcement-float h3{font-size:17px;line-height:1.5;margin:0 0 8px;color:#fff}
+.announcement-float p{font-size:13px;line-height:1.9;margin:0 0 10px;color:#eee8fa;white-space:pre-wrap;overflow-wrap:anywhere}
+.announcement-float-close{position:absolute;top:8px;left:9px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.announcement-float-link{display:block;text-align:center;text-decoration:none;margin-top:12px}
+@media(min-width:700px){.announcement-float{top:22px}}
 </style>
 </head>
 
@@ -691,6 +701,8 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
     <div class="field"><label>عنوان الإشعار</label><input id="announcementTitle" maxlength="100" placeholder="مثال: قسيمة جديدة متاحة الآن"></div>
     <div class="field"><label>نص الإشعار</label><textarea id="announcementBody" maxlength="1000" placeholder="اكتب تفاصيل الإعلان للمستخدمين"></textarea></div>
     <div class="field"><label>رابط اختياري (Telegram أو صفحة داخلية/خارجية)</label><input id="announcementUrl" type="url" placeholder="https://t.me/..."></div>
+    <div class="field"><label>مدة ظهور الإعلان (بالساعات)</label><input id="announcementDurationHours" type="number" min="1" max="720" step="1" value="24" inputmode="numeric"></div>
+    <p class="tiny">سيظهر الإعلان كنافذة عائمة عند دخول المستخدم، ويختفي تلقائياً بعد انتهاء المدة. الحد الأقصى 720 ساعة (30 يوماً).</p>
     <button class="btn" id="sendAnnouncementBtn" style="width:100%">إرسال الإشعار للجميع</button>
     <div id="announcementAdminStatus" class="tiny" style="margin-top:8px"></div>
    </div>
@@ -824,16 +836,20 @@ summary{cursor:pointer;font-size:12px;color:#e4d8ff}
   <button class="btn secondary" id="requestNotificationPermissionBtn" style="width:100%">السماح بإشعارات الهاتف</button>
  </div>
  <div class="panel">
-  <h3>📢 إعلانات وتنبيهات Wateeno Boost</h3>
-  <p class="tiny">ستظهر هنا إعلانات المالك، مثل القسائم والعروض الجديدة.</p>
-  <div id="announcementsList"><div class="empty">سجّل الدخول لعرض الإعلانات.</div></div>
- </div>
- <div class="panel">
   <h3>الخصوصية والأذونات</h3>
   <p class="tiny">لن يطلب التطبيق الكاميرا أو الصور أو أي إذن آخر إلا عند استخدام ميزة تحتاج إليه. يمكنك تغيير إذن الإشعارات لاحقاً من إعدادات الهاتف.</p>
  </div>
 </section>
 
+<!-- نافذة الإعلان العائمة -->
+<aside id="announcementFloat" class="announcement-float" hidden aria-live="polite" aria-label="إعلان من المطور">
+ <button type="button" id="dismissAnnouncementFloat" class="announcement-float-close" aria-label="إغلاق الإعلان">×</button>
+ <div class="announcement-float-label">📢 إعلان من Wateeno Boost</div>
+ <h3 id="announcementFloatTitle"></h3>
+ <p id="announcementFloatBody"></p>
+ <div class="tiny" id="announcementFloatExpiry"></div>
+ <a id="announcementFloatLink" class="btn secondary announcement-float-link" href="#" target="_blank" rel="noopener noreferrer" hidden>فتح الرابط</a>
+</aside>
 </main>
 
 <nav class="tabs">
@@ -1038,10 +1054,21 @@ document.getElementById('requestNotificationPermissionBtn').addEventListener('cl
  catch(e){toast('تعذر طلب إذن الإشعارات');}
 });
 function renderAnnouncements(items){
- const el=document.getElementById('announcementsList');if(!el)return;
- if(!items?.length){el.innerHTML='<div class="empty">لا توجد إعلانات جديدة حالياً.</div>';return;}
- el.innerHTML=items.map(x=>'<article class="announcement-card"><h4>'+esc(x.title)+'</h4><p>'+esc(x.body)+'</p><div class="tiny" style="margin-top:8px">'+new Date(x.created_at).toLocaleString('ar')+'</div>'+(x.target_url?'<a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="'+esc(x.target_url)+'" target="_blank" rel="noopener noreferrer">فتح الرابط</a>':'')+'</article>').join('');
+ const box=document.getElementById('announcementFloat');
+ if(!box)return;
+ const item=Array.isArray(items)?items.find(x=>x&&x.active!==false&&(!x.expires_at||new Date(x.expires_at).getTime()>Date.now())):null;
+ if(!item){box.hidden=true;return;}
+ document.getElementById('announcementFloatTitle').textContent=item.title||'';
+ document.getElementById('announcementFloatBody').textContent=item.body||'';
+ const expiry=document.getElementById('announcementFloatExpiry');
+ expiry.textContent=item.expires_at?'ينتهي الإعلان: '+new Date(item.expires_at).toLocaleString('ar'):'';
+ const link=document.getElementById('announcementFloatLink');
+ if(item.target_url){link.href=item.target_url;link.hidden=false;}else{link.removeAttribute('href');link.hidden=true;}
+ box.hidden=false;
 }
+document.getElementById('dismissAnnouncementFloat')?.addEventListener('click',()=>{
+ const box=document.getElementById('announcementFloat');if(box)box.hidden=true;
+});
 window.renderAnnouncements=renderAnnouncements;
 readAppSettings();
 setOrderView('create');
@@ -1064,10 +1091,11 @@ document.getElementById('sendAnnouncementBtn').addEventListener('click',async()=
  const btn=document.getElementById('sendAnnouncementBtn');
  try{
   btn.disabled=true;btn.textContent='جارٍ إرسال الإشعار…';
-  await window.WB.sendAnnouncement({title:document.getElementById('announcementTitle').value,body:document.getElementById('announcementBody').value,url:document.getElementById('announcementUrl').value});
+  await window.WB.sendAnnouncement({title:document.getElementById('announcementTitle').value,body:document.getElementById('announcementBody').value,url:document.getElementById('announcementUrl').value,durationHours:document.getElementById('announcementDurationHours').value});
   document.getElementById('announcementTitle').value='';
   document.getElementById('announcementBody').value='';
   document.getElementById('announcementUrl').value='';
+  document.getElementById('announcementDurationHours').value='24';
   document.getElementById('announcementAdminStatus').textContent='تم نشر الإعلان داخل التطبيق.';
  }catch(e){toast(e.message||'تعذر إرسال الإشعار');}
  finally{btn.disabled=false;btn.textContent='إرسال الإشعار للجميع';}
