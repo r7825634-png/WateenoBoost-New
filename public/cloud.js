@@ -3,7 +3,7 @@ const createClient = window.supabase?.createClient;
 
 const APP_CONFIG = window.WB_CONFIG || {};
 let sb = null, session = null, cloudTasks = [], channel = null, authSubscription = null;
-let currentWallet = null, currentTransactions = [], ownedTasks = [], myCompletions = [], myPromoCompletions = [], currentRole = "user", ownerPromo = null, currentProfilePhone = "";
+let currentWallet = null, ownedTasks = [], myCompletions = [], myPromoCompletions = [], currentRole = "user", ownerPromo = null, currentProfilePhone = "";
 
 let dailyRewardState = {
   last_claim_at: null,
@@ -579,7 +579,6 @@ async function refresh(){
     taskRes,
     ownedTaskRes,
     walletRes,
-    txRes,
     profileRes,
     contactRes,
     myCompletionRes,
@@ -597,12 +596,6 @@ async function refresh(){
       .select("balance,earned")
       .eq("user_id",uid)
       .single(),
-
-    sb.from("wallet_transactions")
-      .select("amount,reason,created_at")
-      .eq("user_id",uid)
-      .order("created_at",{ascending:false})
-      .limit(40),
 
     sb.from("profiles")
       .select("handle,display_name,role")
@@ -632,7 +625,6 @@ async function refresh(){
     ["المهام المتاحة",taskRes],
     ["طلباتك المنشورة",ownedTaskRes],
     ["المحفظة",walletRes],
-    ["سجل العمليات",txRes],
     ["الملف الشخصي",profileRes],
     ["رقم الهاتف",contactRes],
     ["المهمة الترويجية",promoRes],
@@ -650,8 +642,6 @@ async function refresh(){
   ownedTasks=(ownedTaskRes.data||[]).map(mapTask);
 
   if(walletRes.data) currentWallet=walletRes.data;
-
-  currentTransactions=txRes.data||[];
 
   myCompletions=myCompletionRes.data||[];
   myPromoCompletions=promoMyCompletionRes.data||[];
@@ -682,27 +672,9 @@ async function refresh(){
   if($("earnedCoins")) $("earnedCoins").textContent=earned;
 
   if($("doneCount")){
-    $("doneCount").textContent=currentTransactions.filter(x=>x.amount>0).length;
-  }
-
-  if($("walletDone")){
-    $("walletDone").textContent=currentTransactions.filter(x=>x.amount>0).length;
-  }
-
-  if($("history")){
-    $("history").innerHTML=currentTransactions.map(x=>`
-      <div class="history">
-        <span>
-          ${safe(x.reason)}
-          <small class="tiny" style="display:block">
-            ${new Date(x.created_at).toLocaleString("ar")}
-          </small>
-        </span>
-        <b class="${x.amount>=0?"plus":"minus"}">
-          ${x.amount>0?"+":""}${x.amount}
-        </b>
-      </div>
-    `).join("") || '<div class="empty">لا توجد عمليات بعد</div>';
+    $("doneCount").textContent=
+      myCompletions.filter(x=>["pending","approved"].includes(x.status)).length+
+      myPromoCompletions.filter(x=>["pending","approved"].includes(x.status)).length;
   }
 
   renderOwnedTasks();
@@ -1037,7 +1009,6 @@ async function connect(url,key){
         ownedTasks=[];
         currentWallet=null;
         currentProfilePhone="";
-        currentTransactions=[];
         rewardCoupons=[];
         purchaseRequests=[];
         currentRole="user";
@@ -1218,7 +1189,6 @@ async function signOut(){
   cloudTasks=[];
   ownedTasks=[];
   currentWallet=null;
-  currentTransactions=[];
   rewardCoupons=[];
   purchaseRequests=[];
   currentRole="user";
@@ -1493,7 +1463,6 @@ window.WB={
   getMyPromoCompletions:()=>myPromoCompletions,
 
   getWallet:()=>currentWallet||{balance:0,earned:0},
-  getTransactions:()=>currentTransactions,
   getOwnedTasks:()=>ownedTasks,
   getMyCompletions:()=>myCompletions,
 
