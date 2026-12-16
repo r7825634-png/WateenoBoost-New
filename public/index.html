@@ -1162,9 +1162,9 @@ document.querySelectorAll('.tabs button').forEach(b=>{
 window.addEventListener('popstate',event=>{
  const pageId=event.state?.wbPage;
  if(pageId&&activateAppPage(pageId,{push:false,scroll:true,resetOrder:false}))return;
- let saved='tasksPage';
- try{saved=localStorage.getItem('wb_last_page')||saved}catch(e){}
- activateAppPage(saved,{push:false,scroll:true,resetOrder:false});
+ // لا نعيد فتح آخر قسم عند نفاد سجل الأقسام؛ الصفحة الرئيسية هي جذر التطبيق.
+ activateAppPage('tasksPage',{push:false,scroll:true,resetOrder:false});
+ try{history.replaceState({wbRoot:true,wbPage:'tasksPage'},'',location.pathname+location.search+location.hash)}catch(e){}
 });
 function readAppSettings(){
  try{
@@ -1917,10 +1917,10 @@ function setUnlocked(ok){
    const candidate=localStorage.getItem('wb_last_page');
    if(candidate&&document.querySelector('.tabs button[data-page="'+candidate+'"]'))savedPage=candidate;
   }catch(e){}
-  activateAppPage(savedPage,{push:false,scroll:false,resetOrder:false});
-  try{
-   if(!history.state?.wbPage)history.replaceState({wbPage:savedPage},'',location.pathname+location.search+location.hash);
-  }catch(e){}
+  // أنشئ نقطة جذر داخل التطبيق على صفحة المهام، ثم افتح آخر قسم محفوظ فوقها.
+  activateAppPage('tasksPage',{push:false,scroll:false,resetOrder:false});
+  try{history.replaceState({wbRoot:true,wbPage:'tasksPage'},'',location.pathname+location.search+location.hash)}catch(e){}
+  if(savedPage!=='tasksPage')activateAppPage(savedPage,{push:true,scroll:false,resetOrder:false});
 
   render();
   refreshPhoneStatus();
