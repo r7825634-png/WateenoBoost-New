@@ -1809,9 +1809,9 @@ document.getElementById('redeemRewardCouponBtn').addEventListener('click',async(
 
 /* إضافات Android الأصلية عبر Capacitor */
 const nativeBridge=window.Capacitor;
-const NativeCamera=nativeBridge?.registerPlugin?.('Camera');
-const NativeHaptics=nativeBridge?.registerPlugin?.('Haptics');
-const NativeLocalNotifications=nativeBridge?.registerPlugin?.('LocalNotifications');
+const NativeCamera=nativeBridge?.Plugins?.Camera;
+const NativeHaptics=nativeBridge?.Plugins?.Haptics;
+const NativeLocalNotifications=nativeBridge?.Plugins?.LocalNotifications;
 window.WBNative={
  isNative:()=>!!nativeBridge?.isNativePlatform?.(),
  async photo(source){
@@ -1840,6 +1840,10 @@ window.WBNative={
   return {native:true,granted:permission.display==='granted'};
  }
 };
+document.addEventListener('click',event=>{
+ const button=event.target?.closest?.('button.btn');
+ if(button&&!button.disabled)window.WBNative?.vibrate?.();
+});
 document.getElementById('enableDeviceNotificationsBtn')?.addEventListener('click',async()=>{
  const button=document.getElementById('enableDeviceNotificationsBtn');
  const status=document.getElementById('devicePermissionsStatus');
