@@ -1871,7 +1871,6 @@ function setReceiptFile(file){
 }
 document.getElementById('takeReceiptPhotoBtn').addEventListener('click',async()=>{
  try{
-  await window.WBNative?.vibrate?.();
   const file=await window.WBNative?.photo?.('camera');
   if(file){setReceiptFile(file);return;}
   cameraReceipt.click();
@@ -1879,7 +1878,6 @@ document.getElementById('takeReceiptPhotoBtn').addEventListener('click',async()=
 });
 document.getElementById('chooseReceiptPhotoBtn').addEventListener('click',async()=>{
  try{
-  await window.WBNative?.vibrate?.();
   const file=await window.WBNative?.photo?.('photos');
   if(file){setReceiptFile(file);return;}
   galleryReceipt.click();
