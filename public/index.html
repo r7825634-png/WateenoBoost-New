@@ -1081,9 +1081,14 @@ function skipCurrentTask(){
 window.render=render;
 
 let taskReturnTimer=null,taskReturnBusy=false;
-function rememberTaskTarget(kind,id,url){
+async function rememberTaskTarget(kind,id,url){
  if(!url){toast("رابط الهدف غير متوفر حالياً");return;}
  try{sessionStorage.setItem("wb_pending_task_return",JSON.stringify({kind:kind,id:id,openedAt:Date.now()}));}catch(e){}
+ const browserPlugin=window.Capacitor?.Plugins?.Browser;
+ if(window.Capacitor?.isNativePlatform?.()&&browserPlugin?.open){
+  try{await browserPlugin.open({url:url});return;}
+  catch(e){console.warn("Capacitor Browser failed; using external link fallback",e);}
+ }
  window.open(url,"_blank","noopener");
 }
 function openPromoLink(){
@@ -1166,6 +1171,31 @@ window.addEventListener('popstate',event=>{
  activateAppPage('tasksPage',{push:false,scroll:true,resetOrder:false});
  try{history.replaceState({wbRoot:true,wbPage:'tasksPage'},'',location.pathname+location.search+location.hash)}catch(e){}
 });
+
+// ربط زر الرجوع الأصلي في Android بسجل أقسام التطبيق.
+(function setupCapacitorNavigation(){
+ const plugins=window.Capacitor?.Plugins;
+ const App=plugins?.App;
+ if(!App?.addListener)return;
+ App.addListener('backButton',async()=>{
+  const state=history.state||{};
+  const activePage=document.querySelector('.page.active');
+  if(state.wbRoot){
+   try{await App.exitApp();}catch(e){console.warn('تعذر إغلاق التطبيق',e);}
+   return;
+  }
+  if(state.wbPage){history.back();return;}
+  if(activePage&&activePage.id!=='tasksPage'){
+   activateAppPage('tasksPage',{push:false,scroll:true,resetOrder:false});
+   try{history.replaceState({wbRoot:true,wbPage:'tasksPage'},'',location.pathname+location.search+location.hash)}catch(e){}
+   return;
+  }
+  try{await App.exitApp();}catch(e){console.warn('تعذر إغلاق التطبيق',e);}
+ });
+ App.addListener('appStateChange',state=>{if(state?.isActive)processTaskReturn();});
+ const Browser=plugins?.Browser;
+ Browser?.addListener?.('browserFinished',()=>processTaskReturn());
+})();
 function readAppSettings(){
  try{
   const n=localStorage.getItem('wb_setting_notifications');
