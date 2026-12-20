@@ -1,8 +1,10 @@
 {
-  "appId": "com.wateenoboost.app",
+  "appId": "com.wateenoboost.mobile",
   "appName": "Wateeno Boost",
   "webDir": "public",
   "server": {
+    "url": "https://wateenoboost-new.pages.dev",
+    "cleartext": false,
     "androidScheme": "https"
   }
 }
