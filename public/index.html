@@ -793,6 +793,15 @@ main{width:100%;max-width:820px;margin:0 auto;padding:17px 14px 112px}
  </details>
 
 
+ <details class="panel profile-disclosure">
+  <summary>⚙️ إعدادات الهاتف والصلاحيات <span aria-hidden="true">⌄</span></summary>
+  <div class="profile-disclosure-body">
+   <p class="tiny">يمكنك تفعيل إشعارات هذا الجهاز. سيطلب Android الإذن عند الضغط فقط. الكاميرا ومعرض الصور يطلبان الإذن عند استخدامهما.</p>
+   <button class="btn secondary" type="button" id="enableDeviceNotificationsBtn" style="width:100%">تفعيل إشعارات هذا الجهاز</button>
+   <div id="devicePermissionsStatus" class="tiny" style="margin-top:9px" aria-live="polite">لم يتم طلب إذن الإشعارات بعد.</div>
+  </div>
+ </details>
+
  <div class="panel">
   <h3>🔐 أمان الحساب</h3>
   <p class="tiny">
@@ -1798,6 +1807,52 @@ document.getElementById('redeemRewardCouponBtn').addEventListener('click',async(
  }
 });
 
+/* إضافات Android الأصلية عبر Capacitor */
+const nativeBridge=window.Capacitor;
+const NativeCamera=nativeBridge?.registerPlugin?.('Camera');
+const NativeHaptics=nativeBridge?.registerPlugin?.('Haptics');
+const NativeLocalNotifications=nativeBridge?.registerPlugin?.('LocalNotifications');
+window.WBNative={
+ isNative:()=>!!nativeBridge?.isNativePlatform?.(),
+ async photo(source){
+  if(!nativeBridge?.isNativePlatform?.()||!NativeCamera?.getPhoto)return null;
+  const photo=await NativeCamera.getPhoto({
+   quality:85,allowEditing:false,resultType:'uri',
+   source:source==='camera'?'CAMERA':'PHOTOS',
+   correctOrientation:true,saveToGallery:false
+  });
+  if(!photo?.webPath)throw new Error('تعذر الحصول على الصورة من الهاتف');
+  const response=await fetch(photo.webPath);
+  if(!response.ok)throw new Error('تعذر قراءة الصورة المختارة');
+  const blob=await response.blob();
+  return new File([blob],'wateeno-proof.jpg',{type:blob.type||'image/jpeg',lastModified:Date.now()});
+ },
+ async vibrate(){
+  try{
+   if(NativeHaptics?.impact)await NativeHaptics.impact({style:'LIGHT'});
+   else if(navigator.vibrate)navigator.vibrate(35);
+  }catch(e){if(navigator.vibrate)navigator.vibrate(35);}
+ },
+ async enableNotifications(){
+  if(!nativeBridge?.isNativePlatform?.()||!NativeLocalNotifications)return {native:false,granted:false};
+  let permission=await NativeLocalNotifications.checkPermissions();
+  if(permission.display!=='granted')permission=await NativeLocalNotifications.requestPermissions();
+  return {native:true,granted:permission.display==='granted'};
+ }
+};
+document.getElementById('enableDeviceNotificationsBtn')?.addEventListener('click',async()=>{
+ const button=document.getElementById('enableDeviceNotificationsBtn');
+ const status=document.getElementById('devicePermissionsStatus');
+ button.disabled=true;
+ try{
+  const result=await window.WBNative.enableNotifications();
+  if(!result.native)status.textContent='هذا الخيار متاح داخل نسخة Android المثبتة، وليس عند فتح الموقع في المتصفح.';
+  else if(result.granted)status.textContent='تم السماح بإشعارات هذا الجهاز.';
+  else status.textContent='لم يتم منح إذن الإشعارات. يمكنك تفعيله من إعدادات Android.';
+ }catch(e){status.textContent='تعذر طلب إذن الإشعارات: '+(e.message||'خطأ غير معروف');}
+ finally{button.disabled=false;}
+});
+
 /* اختيار صورة إيصال الشحن */
 const cameraReceipt=document.getElementById('receiptCameraInput');
 const galleryReceipt=document.getElementById('receiptGalleryInput');
@@ -1810,8 +1865,22 @@ function setReceiptFile(file){
  const objectUrl=URL.createObjectURL(file);preview.src=objectUrl;preview.dataset.objectUrl=objectUrl;
  document.getElementById('receiptPreviewWrap').hidden=false;
 }
-document.getElementById('takeReceiptPhotoBtn').addEventListener('click',()=>cameraReceipt.click());
-document.getElementById('chooseReceiptPhotoBtn').addEventListener('click',()=>galleryReceipt.click());
+document.getElementById('takeReceiptPhotoBtn').addEventListener('click',async()=>{
+ try{
+  await window.WBNative?.vibrate?.();
+  const file=await window.WBNative?.photo?.('camera');
+  if(file){setReceiptFile(file);return;}
+  cameraReceipt.click();
+ }catch(e){toast(e.message||'تعذر فتح الكاميرا');}
+});
+document.getElementById('chooseReceiptPhotoBtn').addEventListener('click',async()=>{
+ try{
+  await window.WBNative?.vibrate?.();
+  const file=await window.WBNative?.photo?.('photos');
+  if(file){setReceiptFile(file);return;}
+  galleryReceipt.click();
+ }catch(e){toast(e.message||'تعذر اختيار الصورة');}
+});
 cameraReceipt.addEventListener('change',()=>{setReceiptFile(cameraReceipt.files?.[0]);cameraReceipt.value='';});
 galleryReceipt.addEventListener('change',()=>{setReceiptFile(galleryReceipt.files?.[0]);galleryReceipt.value='';});
 document.getElementById('removeReceiptPhotoBtn').addEventListener('click',()=>{
